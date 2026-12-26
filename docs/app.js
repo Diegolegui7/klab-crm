@@ -6,7 +6,7 @@ const I = {
   whatsapp: '<path d="M4 20l1.2-4A8 8 0 1 1 8.300 19z"/><path d="M9 9c0 3 3 6 6 6l1-1.700-2-1-1 .8a5 5 0 0 1-2-2l.8-1-1-2z"/>',
   web: '<rect x="5" y="3.500" width="14" height="17" rx="3"/><path d="M8.500 8.500h7M8.500 12h7M8.500 15.500h4"/>',
   inbox: '<path d="M4 13 6.500 5h11L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 13h4.500l1.500 2.500h4l1.500-2.500H20"/>', user: '<circle cx="12" cy="8" r="3.700"/><path d="M5 20c.6-4 3.500-6 7-6s6.400 2 7 6"/>', none: '<circle cx="12" cy="12" r="8" stroke-dasharray="3 3.300"/>',
-  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>', check: '<circle cx="12" cy="12" r="8"/><path d="m8.700 12.200 2.300 2.300 4.300-4.700"/>', bot: '<path d="M4 7h16M4 12h10M4 17h7"/>',
+  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>', check: '<circle cx="12" cy="12" r="8"/><path d="m8.700 12.200 2.300 2.300 4.3-4.700"/>', bot: '<path d="M4 7h16M4 12h10M4 17h7"/>',
   people: '<circle cx="9" cy="8.500" r="3.200"/><path d="M3 19c.5-3.400 3-5 6-5s5.500 1.600 6 5M15.500 5.600a3.200 3.200 0 0 1 0 5.800M17.500 14.300c2 .7 3.200 2.300 3.500 4.700"/>', plug: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
   team: '<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="10" r="2.500"/><path d="M8 17c.5-2 2-3 4-3s3.500 1 4 3"/>', search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.500-4.500"/>', back: '<path d="m14 6-6 6 6 6"/>', out: '<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/>', cut: '<path d="M9 15 7 17a3.500 3.500 0 0 1-5-5l2.500-2.500M15 9l2-2a3.500 3.500 0 0 1 5 5l-2.500 2.500M8 4v2M4 8h2M16 20v-2M20 16h-2"/>', sale: '<path d="M4 12V5a1 1 0 0 1 1-1h7l8 8-8 8z"/><path d="M8.500 8.500h.01"/>', help: '<circle cx="12" cy="12" r="8"/><path d="M9.800 9.700a2.300 2.300 0 1 1 3.200 2.100c-.7.4-1 .8-1 1.500M12 16h.01"/>', trash: '<path d="M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7"/>', sheet: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M4 15h16M10 4v16"/>',
 };
@@ -186,12 +186,18 @@ async function autoPage() {
 }
 async function equipoPage() {
   const u = S.users = await api('GET', 'users'), adm = S.me.admin && !S.demo;
-  shell('equipo').innerHTML = `<div class="page"><h1>Equipo</h1><p>Quiénes pueden entrar, responder y tener tickets asignados.</p><div class="${adm ? 'two' : ''}"><table><thead><tr><th>Persona</th><th class="hide-s">Mail</th><th></th></tr></thead><tbody>${u.map(x => `<tr><td><b>${esc(x.name)}</b>${x.admin ? '<br><span class="quiet">Administra</span>' : ''}</td><td class="hide-s">${esc(x.email)}</td><td>${adm && x.id !== S.me.id ? `<button class="link" data-a="active" data-id="${x.id}" data-v="${x.active ? 0 : 1}">${x.active ? 'Quitar acceso' : 'Dar acceso'}</button>` : x.active ? '' : 'Sin acceso'}</td></tr>`).join('')}</tbody></table>
-  ${adm ? `<form class="form" data-f="user"><h2 style="font-size:16.5px">Sumar a alguien</h2><label>Nombre<input name="name" required></label><label>Mail<input name="email" type="email" required></label><label>Contraseña inicial<input name="password" type="password" minlength="10" autocomplete="new-password" required></label><div class="acts"><button class="btn main">Sumar al equipo</button></div></form>` : ''}</div></div>`;
+  shell('equipo').innerHTML = `<div class="page"><h1>Equipo</h1><p>Quiénes pueden entrar, responder y tener tickets asignados.</p><div class="${adm ? 'two' : ''}"><table><thead><tr><th>Persona</th><th class="hide-s">Mail</th><th></th></tr></thead><tbody>${u.map(x => `<tr><td><b>${esc(x.name)}</b>${x.admin ? '<br><span class="quiet">Administra</span>' : ''}</td><td class="hide-s">${esc(x.email)}</td><td>${adm && x.active ? `<button class="link" data-a="otraClave" data-id="${x.id}">Cambiar contraseña</button><br>` : ''}${adm && x.id !== S.me.id ? `<button class="link" data-a="active" data-id="${x.id}" data-v="${x.active ? 0 : 1}">${x.active ? 'Quitar acceso' : 'Dar acceso'}</button>` : x.active ? '' : 'Sin acceso'}</td></tr>`).join('')}</tbody></table>
+  ${adm ? `<form class="form" data-f="user"><h2 style="font-size:16.5px">Sumar a alguien</h2><label>Nombre<input name="name" required></label><label>Mail<input name="email" type="email" required></label>${clave('Contraseña inicial', true)}<div class="acts"><button class="btn main">Sumar al equipo</button></div></form>` : ''}</div></div>`;
 }
+// Campo de contraseña con el ojito para verla.
+const OJO = ['<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>', '<path d="M4 4l16 16M9.9 5.7A10.6 10.6 0 0 1 12 5.5C18.4 5.5 22 12 22 12a17 17 0 0 1-3.2 3.8M6.3 7.6A16.5 16.5 0 0 0 2 12s3.6 6.5 10 6.5a10 10 0 0 0 4.3-.9M10 10a2.8 2.8 0 0 0 4 4"/>'];
+const clave = (t, nueva) => `<label>${t}<span class="pw"><input name="password" type="password" aria-label="${t}" ${nueva ? 'minlength="10" autocomplete="new-password"' : 'autocomplete="current-password"'} required><button type="button" data-a="ojo" aria-label="Mostrar contraseña" aria-pressed="false">${svg(OJO[0])}</button></span>${nueva ? '<small class="quiet">Al menos 10 caracteres.</small>' : ''}</label>`;
+const marco = x => { app.innerHTML = `<div class="login"><form data-f="${x[0]}"><img src="logo-white.png" alt="Klab Soft" style="justify-self:start">${x[1]}</form><div class="art"></div></div>`; $('input:not([type=hidden])')?.focus(); };
+const olvidePage = () => marco(['olvide', `<h1>Olvidé mi contraseña</h1><p>Escribí el mail con el que entrás al CRM.</p><label>Mail<input name="email" type="email" autocomplete="username" required></label><button class="btn main">Pedir contraseña nueva</button><button type="button" class="link" data-a="volver">Volver a entrar</button>`]);
+const nuevaPage = code => marco(['nueva', `<h1>Elegí una contraseña nueva</h1><p>Vas a entrar directo al CRM.</p><input type="hidden" name="code" value="${code}">${clave('Contraseña nueva', true)}<button class="btn main">Guardar y entrar</button><button type="button" class="link" data-a="olvide">Pedir otro enlace</button>`]);
 function loginPage(setup) {
   const code = /^#alta=([a-f0-9]+)/.exec(location.hash)?.[1];
-  app.innerHTML = `<div class="login"><form data-f="${setup ? 'setup' : 'login'}"><img src="logo-white.png" alt="Klab Soft" style="justify-self:start">${setup && !code ? '<h1>Falta crear el primer usuario</h1><p>Abrí el enlace que aparece en la ventana donde arrancó el CRM.</p>' : `<h1>${setup ? 'Creá tu usuario' : 'Entrá al CRM'}</h1><p>${setup ? 'Vas a administrar el equipo.' : 'Todos los mensajes de Klab en un solo lugar.'}</p>${setup ? `<input type="hidden" name="code" value="${code}"><label>Nombre<input name="name" autocomplete="name" required></label>` : ''}<label>Mail<input name="email" type="email" autocomplete="username" required></label><label>Contraseña<input name="password" type="password" ${setup ? 'minlength="10" autocomplete="new-password"' : 'autocomplete="current-password"'} required></label><button class="btn main">${setup ? 'Crear usuario' : 'Entrar'}</button>`}</form><div class="art"></div></div>`;
+  app.innerHTML = `<div class="login"><form data-f="${setup ? 'setup' : 'login'}"><img src="logo-white.png" alt="Klab Soft" style="justify-self:start">${setup && !code ? '<h1>Falta crear el primer usuario</h1><p>Abrí el enlace que aparece en la ventana donde arrancó el CRM.</p>' : `<h1>${setup ? 'Creá tu usuario' : 'Entrá al CRM'}</h1><p>${setup ? 'Vas a administrar el equipo.' : 'Todos los mensajes de Klab en un solo lugar.'}</p>${setup ? `<input type="hidden" name="code" value="${code}"><label>Nombre<input name="name" autocomplete="name" required></label>` : ''}<label>Mail<input name="email" type="email" autocomplete="username" required></label>${clave('Contraseña', setup)}<button class="btn main">${setup ? 'Crear usuario' : 'Entrar'}</button>${setup || S.demo ? '' : '<button type="button" class="link" data-a="olvide">Olvidé mi contraseña</button>'}`}</form><div class="art"></div></div>`;
 }
 
 // ---------- Acciones ----------
@@ -219,6 +225,10 @@ const A = {
   edit() { const c = S.cust, p = $('.panel'); p.innerHTML = `<h2>Editar ficha</h2><form class="form" data-f="cust"><label>Nombre<input name="name" value="${esc(c.name)}" required></label><label>Empresa<input name="company" value="${esc(c.company)}"></label><label>CUIT<input name="cuit" inputmode="numeric" value="${c.cuit_fmt}"></label><label>DNI<input name="dni" inputmode="numeric" value="${c.dni_fmt}"></label><label>Mail<input name="email" type="email" value="${esc(c.email)}"></label><label>Teléfono<input name="phone" type="tel" value="${esc(c.phone)}"></label><label>Notas<textarea name="notes" rows="5">${esc(c.notes)}</textarea></label><div class="acts"><button class="btn main small">Guardar</button><button type="button" class="btn ghost small" data-a="closeEdit">Cancelar</button></div><div class="slot"></div></form>`; $('input', p).focus(); },
   closeEdit() { document.activeElement?.blur(); drawPanel($('.panel'), S.cust); },
   async active(b) { await api('PATCH', `users/${b.dataset.id}`, { active: b.dataset.v === '1' }); await equipoPage(); },
+  ojo(b) { const i = b.previousElementSibling, ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; b.innerHTML = svg(OJO[+ver]); b.setAttribute('aria-pressed', ver); b.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña'); },
+  olvide: () => olvidePage(), volver() { location.hash = ''; location.reload(); },
+  otraClave(b) { const u = S.users.find(x => x.id === +b.dataset.id), yo = u.id === S.me.id, f = $('.two .form'); f.dataset.f = 'otraClave'; f.innerHTML = `<h2 style="font-size:16.5px">${yo ? 'Cambiar mi contraseña' : `Contraseña nueva para ${esc(u.name)}`}</h2><input type="hidden" name="id" value="${u.id}"><p class="quiet">${yo ? 'En los otros dispositivos vas a tener que entrar de nuevo.' : 'Pasásela vos. La va a necesitar para volver a entrar.'}</p>${clave('Contraseña nueva', true)}<div class="acts"><button class="btn main">Guardar contraseña</button><button type="button" class="btn ghost" data-a="equipo">Cancelar</button></div>`; f.scrollIntoView({ block: 'nearest' }); $('.pw input', f).focus(); },
+  equipo: () => equipoPage(),
   async logout() { await api('POST', 'logout', {}); location.hash = ''; location.reload(); },
   async sim() { const r = await api('POST', 'demo', {}); location.hash = `#/t/${r.ticketId}`; toast('Entró un mensaje de Instagram'); },
 };
@@ -233,6 +243,13 @@ const F = {
     if (!ch.length) { await route(); toast('Ficha guardada'); }
   },
   async user(d) { await api('POST', 'users', d); await equipoPage(); toast(`${d.name} ya puede entrar`); },
+  async olvide(d) {
+    const r = await api('POST', 'olvide', d);
+    marco(['', r.por === 'mail' ? `<h1>Revisá tu mail</h1><p>Si ${esc(d.email)} tiene usuario, te llega un enlace para elegir una contraseña nueva. Vence en 30 minutos.</p><button type="button" class="btn main" data-a="volver">Volver a entrar</button>`
+      : '<h1>Pedile una nueva a quien administra</h1><p>El CRM todavía no puede mandar mails. Un administrador te la cambia desde Equipo, con "Cambiar contraseña".</p><p style="margin-top:0">Si administrás vos, el enlace para elegir otra está en los registros (Logs) de Render. Vence en 30 minutos.</p><button type="button" class="btn main" data-a="volver">Volver a entrar</button>']);
+  },
+  async nueva(d) { await api('POST', 'clave', d); location.hash = ''; location.reload(); },
+  async otraClave(d) { await api('PATCH', `users/${d.id}`, { password: d.password }); await equipoPage(); toast('Contraseña cambiada'); },
   async login(d) { await api('POST', 'login', d); location.reload(); }, async setup(d) { await api('POST', 'setup', d); location.hash = ''; location.reload(); },
 };
 // Mientras el canal no está conectado: abre WhatsApp o Gmail con el texto escrito y deja la nota lista para guardar.
@@ -279,6 +296,9 @@ let lt; const live = () => { clearTimeout(lt); lt = setTimeout(safe(async () => 
 (async () => {
   try {
     const m = await api('GET', 'me'); S.demo = m.demo; S.casilla = m.casilla;
+    const nueva = () => /^#clave=([a-f0-9]{64})$/.exec(location.hash)?.[1];
+    addEventListener('hashchange', () => nueva() && location.reload());
+    if (nueva() && !S.demo) return nuevaPage(nueva());
     if (!m.user) return loginPage(m.setup);
     S.me = m.user;
     if (S.demo && !location.hash) history.replaceState(null, '', '#/t/2');

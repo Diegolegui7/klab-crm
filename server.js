@@ -74,10 +74,17 @@ function login(res, user) {
   db.run('INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)', sha(t), user.id, Date.now() + 14 * 864e5);
   send(res, 200, { ok: true }, { 'Set-Cookie': `klab=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=1209600${HTTPS ? '; Secure' : ''}` });
 }
+const larga = p => { if (String(p ?? '').length < 10) throw new AppError('La contraseña necesita al menos 10 caracteres'); };
+// Cambia la contraseña y cierra las sesiones abiertas de esa persona, salvo la que se indique.
+async function cambiarClave(u, p, sigue = '') {
+  larga(p); const h = await hash(String(p));
+  db.tx(() => { db.run('UPDATE users SET pass=? WHERE id=?', h, u.id); db.run('DELETE FROM sessions WHERE user_id=? AND token<>?', u.id, sigue); });
+  tries.delete(u.email); for (const [k, v] of claves) if (v.id === u.id) claves.delete(k);
+}
 async function newUser(b, admin) {
   const name = String(b.name ?? '').trim().slice(0, 60), email = String(b.email ?? '').trim().toLowerCase();
   if (!name || !/^\S+@\S+\.\S+$/.test(email)) throw new AppError('Completá nombre y mail');
-  if (String(b.password ?? '').length < 10) throw new AppError('La contraseña necesita al menos 10 caracteres');
+  larga(b.password);
   if (db.get('SELECT 1 FROM users WHERE email=?', email)) throw new AppError('Ya existe alguien con ese mail', 409);
   const h = await hash(String(b.password));
   return db.get('SELECT * FROM users WHERE id=?', db.run('INSERT INTO users(name,email,pass,admin) VALUES(?,?,?,?)', name, email, h, admin ? 1 : 0).lastInsertRowid);
@@ -92,7 +99,20 @@ function frenar(req) {
 }
 // El formulario de la web de Klab está en otro dominio: solo desde ahí se acepta, y solo para enviar consultas.
 const SITIOS = new Set(['https://klabsoftware.com.ar', 'https://www.klabsoftware.com.ar']);
-const tries = new Map();
+const tries = new Map(), claves = new Map(); // claves: enlaces para elegir una contraseña nueva, de un solo uso y por 30 minutos
+function olvide(email) {
+  const u = db.get('SELECT * FROM users WHERE email=? AND active=1', email), now = Date.now(), porMail = mail.ready();
+  for (const [k, v] of claves) if (v.vence < now) claves.delete(k);
+  // Un pedido cada 2 minutos por persona. La respuesta es siempre igual: no dice si el mail existe.
+  if (u && ![...claves.values()].some(v => v.id === u.id && now - v.at < 12e4)) {
+    const t = crypto.randomBytes(32).toString('hex'), link = `${PUBLICA || `http://localhost:${PORT}`}/#clave=${t}`;
+    if (porMail || u.admin) claves.set(sha(t), { id: u.id, at: now, vence: now + 18e5 });
+    if (porMail) mail.notice({ to: u.email, subject: 'Elegí una contraseña nueva para Klab CRM', body: `Hola ${u.name}:\n\nPara elegir una contraseña nueva entrá a este enlace. Sirve una sola vez y vence en 30 minutos.\n\n${link}\n\nSi no lo pediste vos, no hagas nada: tu contraseña sigue igual.` }).catch(e => log('contraseña: ' + e.message));
+    // Sin mail conectado, el enlace de un administrador sale en los registros del servidor, que solo ve quien lo administra.
+    else if (u.admin) log(`${u.name} pidió una contraseña nueva. Sirve una vez, por 30 minutos: ${link}`);
+  }
+  return { por: porMail ? 'mail' : 'admin' };
+}
 const dummy = await hash('x');
 
 async function api(req, res, url) {
@@ -124,6 +144,12 @@ async function api(req, res, url) {
     if (!await verify(String(b.password ?? ''), u?.pass ?? dummy) || !u) { tries.set(email, { n: (t && Date.now() - t.at < 15 * 6e4 ? t.n : 0) + 1, at: Date.now() }); throw new AppError('Mail o contraseña incorrectos', 401); }
     tries.delete(email); return login(res, u);
   }
+  if (is('POST', 'olvide') && !DEMO) return send(res, 200, olvide(String((await body()).email ?? '').trim().toLowerCase()));
+  if (is('POST', 'clave') && !DEMO) {
+    const b = await body(), k = sha(String(b.code ?? '')), c = claves.get(k), u = c && c.vence > Date.now() && db.get('SELECT * FROM users WHERE id=? AND active=1', c.id);
+    if (!u) throw new AppError('Este enlace ya se usó o venció. Pedí uno nuevo desde "Olvidé mi contraseña".', 400);
+    larga(b.password); claves.delete(k); await cambiarClave(u, b.password); return login(res, u);
+  }
   if (!user) throw new AppError('Iniciá sesión', 401);
   if (is('POST', 'logout')) { db.run('DELETE FROM sessions WHERE token=?', sha(cookie(req) ?? '')); return send(res, 200, { ok: true }, { 'Set-Cookie': 'klab=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' }); }
   if (is('GET', 'stream')) {
@@ -151,6 +177,10 @@ async function api(req, res, url) {
     if (!user.admin || DEMO) throw new AppError(DEMO ? 'En la demo no se crean usuarios' : 'Solo un administrador puede hacer eso', 403);
     const b = await body();
     if (m === 'POST') { await newUser(b, false); return send(res, 200, { ok: true }); }
+    if ('password' in b) {
+      const u = db.get('SELECT * FROM users WHERE id=?', id); if (!u) throw new AppError('No existe', 404);
+      await cambiarClave(u, b.password, id === user.id ? sha(cookie(req)) : ''); return send(res, 200, { ok: true });
+    }
     if (id === user.id) throw new AppError('No podés desactivarte a vos mismo');
     db.run('UPDATE users SET active=? WHERE id=?', b.active ? 1 : 0, id); if (!b.active) db.run('DELETE FROM sessions WHERE user_id=?', id);
     return send(res, 200, { ok: true });
