@@ -16,7 +16,7 @@ const envFile = path.join(DIR, '.env');
 if (!DEMO && fs.existsSync(envFile)) process.loadEnvFile(envFile);
 const env = DEMO ? { PORT: process.env.PORT } : process.env;
 const PORT = Number(env.PORT || (DEMO ? 4181 : 4180)), DATA = env.DATA_DIR || path.join(DIR, 'data', DEMO ? 'demo' : 'real');
-const HTTPS = /^https:/.test(env.URL_PUBLICA ?? '');
+const PUBLICA = (env.URL_PUBLICA || env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, ''), HTTPS = PUBLICA.startsWith('https:');
 if (DEMO) fs.rmSync(DATA, { recursive: true, force: true });
 const db = openDb(path.join(DATA, 'crm.db')), filesDir = path.join(DATA, 'adjuntos');
 const log = m => console.log(new Date().toLocaleTimeString('es-AR'), m);
@@ -32,6 +32,15 @@ const excelFile = env.EXCEL_RUTA || path.join(DATA, 'Seguimiento de clientes.xls
 let excelTimer;
 const excelSoon = (ms = 3000) => { clearTimeout(excelTimer); excelTimer = setTimeout(() => { try { fs.writeFileSync(excelFile, toXlsx(core.rows())); } catch (e) { if (!/EBUSY|EPERM|EACCES/.test(e.code)) log('excel: ' + e.message); excelSoon(30000); } }, ms); };
 const notify = e => { if (!DEMO) excelSoon(); for (const r of clients) r.write(`data: ${JSON.stringify(e)}\n\n`); };
+// Copia diaria de la base, completa y consistente. Se guardan las últimas 14.
+function backup() {
+  try {
+    const dir = path.join(DATA, 'copias'), file = path.join(dir, `crm-${new Date().toISOString().slice(0, 10)}.db`);
+    fs.mkdirSync(dir, { recursive: true });
+    if (!fs.existsSync(file)) { db.run('VACUUM INTO ?', file + '.tmp'); fs.renameSync(file + '.tmp', file); }
+    for (const f of fs.readdirSync(dir).filter(f => /^crm-[\d-]+\.db$/.test(f)).sort().slice(0, -14)) fs.rmSync(path.join(dir, f));
+  } catch (e) { log('copia de seguridad: ' + e.message); fs.rmSync(path.join(DATA, 'copias', `crm-${new Date().toISOString().slice(0, 10)}.db.tmp`), { force: true }); }
+}
 const mail = createMail(env, kv, log), meta = createMeta(env, kv, log);
 let n = 0;
 const fake = d => ({ state: { status: 'conectado', detail: d + ' (simulado)', last: Date.now() }, ready: () => true, notice: async () => {}, send: async () => `demo-out-${Date.now()}-${n++}` });
@@ -42,7 +51,7 @@ let demoUser;
 if (DEMO) {
   for (const [name, admin] of [['Diego', 1], ['Mateo', 0], ['Fede', 0]]) db.run('INSERT INTO users(name,email,pass,admin) VALUES(?,?,?,?)', name, `${name.toLowerCase()}@demo.example`, 'x', admin);
   const u = db.all('SELECT * FROM users'); demoUser = u[0]; seed(core, u, clock);
-} else { mail.start(core); meta.start(core); excelSoon(); }
+} else { mail.start(core); meta.start(core); excelSoon(); backup(); setInterval(backup, 36e5).unref(); }
 const setupCode = !DEMO && !db.get('SELECT 1 FROM users') ? crypto.randomBytes(12).toString('hex') : null;
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp' };
@@ -118,7 +127,7 @@ async function api(req, res, url) {
   if (is('POST', 'identities', ':id', 'unlink')) return send(res, 200, core.unlink(id, user));
   if (is('POST', 'identities', ':id', 'dismiss')) { core.dismissHit(id, String((await body()).cuit)); return send(res, 200, { ok: true }); }
   if (is('GET', 'users')) return send(res, 200, db.all('SELECT id,name,email,admin,active FROM users ORDER BY name'));
-  if (is('GET', 'channels')) return send(res, 200, { ...Object.fromEntries(Object.entries(connectors).map(([k, c]) => [k, c.state])), url: env.URL_PUBLICA ?? null });
+  if (is('GET', 'channels')) return send(res, 200, { ...Object.fromEntries(Object.entries(connectors).map(([k, c]) => [k, c.state])), url: PUBLICA || null });
   if (is('POST', 'users') || is('PATCH', 'users', ':id')) {
     if (!user.admin || DEMO) throw new AppError(DEMO ? 'En la demo no se crean usuarios' : 'Solo un administrador puede hacer eso', 403);
     const b = await body();
@@ -148,6 +157,7 @@ const server = http.createServer(async (req, res) => {
       const ok = meta.accept(hook, await rawBody(req, 3e6), req.headers['x-hub-signature-256']);
       res.writeHead(ok ? 200 : 403, SEC); return res.end();
     }
+    if (url.pathname === '/salud') { db.get('SELECT 1'); return send(res, 200, { ok: true }); }
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
     if (req.method !== 'GET') throw new AppError('No existe', 404);
     const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
@@ -161,7 +171,9 @@ const server = http.createServer(async (req, res) => {
 });
 server.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `El CRM ya está abierto en http://localhost:${PORT}` : e); process.exit(1); });
 server.listen(PORT, env.HOST || '127.0.0.1', () => {
-  const u = `http://localhost:${PORT}/`;
+  const u = `${PUBLICA || `http://localhost:${PORT}`}/`;
   console.log(`\nKlab CRM${DEMO ? ' (DEMO con datos inventados)' : ''}: ${u}`);
   if (setupCode) console.log(`\nPrimera vez: creá tu usuario entrando a\n${u}#alta=${setupCode}\n`);
 });
+// Al reiniciar o publicar una versión nueva, cierra bien la base.
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { mail.stop(); for (const r of clients) r.end(); server.close(); setTimeout(() => { db.close?.(); process.exit(0); }, 500); });

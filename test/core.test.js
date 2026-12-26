@@ -34,20 +34,22 @@ test('no duplica mensajes repetidos y agrupa el chat en un ticket', () => {
   assert.equal(msg('instagram', 'fede', 'otra').ticketId, a.ticketId);
   assert.equal(core.detail(a.ticketId).messages.length, 2);
 });
-test('mandar el CUIT vincula solo, y se puede deshacer', () => {
+test('un CUIT ajeno no une solo: lo une el equipo, y se puede deshacer', () => {
   const { core, msg, u, db } = setup();
   const a = core.detail(msg('mail', 'fede', 'hola').ticketId); core.setDoc(a.customer.id, C, u);
-  const t = msg('whatsapp', '549', `cuit ${C}`).ticketId, b = core.detail(t);
+  const t = msg('whatsapp', '549', `cuit ${C}`).ticketId, p = core.detail(t).customer;
+  assert.notEqual(p.id, a.customer.id); assert.equal(p.cuit, null); assert.equal(p.identities.length, 1); assert.equal(p.hits[0].other_id, a.customer.id);
+  core.setDoc(p.id, C, u, true); const b = core.detail(t);
   assert.equal(b.customer.id, a.customer.id); assert.equal(b.customer.identities.length, 2); assert.equal(b.customer.tickets.length, 2);
   assert.equal(msg('whatsapp', '549', 'sigo').ticketId, t);
   const n = core.unlink(b.ticket.identity.id, u).customerId;
   assert.equal(core.customerDetail(n).tickets[0].id, t); assert.equal(db.get('SELECT COUNT(*) n FROM messages').n, 3);
 });
 test('vincula por DNI, también con el CUIT personal que lo contiene', () => {
-  const { core, msg } = setup(), P = fakeCuit('27', 30111222), D = P.slice(2, 10);
+  const { core, msg, u } = setup(), P = fakeCuit('27', 30111222), D = P.slice(2, 10);
   const a = core.detail(msg('mail', 'pau', `CUIT ${P}`).ticketId).customer; assert.equal(a.dni, D);
   const b = core.detail(msg('instagram', 'pau2', `mi dni es ${D.replace(/(..)(...)(...)/, '$1.$2.$3')}`).ticketId).customer;
-  assert.equal(b.id, a.id);
+  assert.notEqual(b.id, a.id); assert.equal(b.hits[0].other_id, a.id); assert.equal(core.setDoc(b.id, D, u, true).customerId, a.id);
   assert.equal(core.detail(msg('mail', 'otro', 'llamame al 30111222').ticketId).customer.dni, null);
 });
 test('documento en conflicto o ambiguo: no toca nada y lo deja a una persona', () => {
@@ -147,7 +149,8 @@ test('plantilla completa: guarda contacto, une por CUIT con DNI y avisa una vez 
   await go('a', 'gracias'); assert.equal(av.length, 2);
   await go('b', 'hola', '1', T('', '30.222.333', 'ana@sur.example', '')); assert.equal(av.length, 2); // misma dirección, mismo día
   // otra cuenta con el mismo CUIT no pisa el contacto de la ficha
-  const o = await go('z', 'hola', '2', T(C, '', 'otro@x.example', '')); assert.equal(o.customer.email, 'ana@sur.example'); assert.equal(core.rows()[0].email, 'otro@x.example');
+  const o = await go('z', 'hola', '2', T(C, '', 'otro@x.example', '')); assert.notEqual(o.customer.id, a.customer.id); assert.equal(core.customerDetail(a.customer.id).email, 'ana@sur.example'); assert.equal(core.rows()[0].email, 'otro@x.example');
+  core.setDoc(o.customer.id, C, u, true); assert.equal(core.customerDetail(a.customer.id).email, 'ana@sur.example');
 });
 test('si el aviso no puede salir, queda anotado y el caso se registra igual', async () => {
   const { core, msg } = setup(); let r;

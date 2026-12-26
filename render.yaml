@@ -1,0 +1,50 @@
+# Publicación en Render: New > Blueprint > este repositorio.
+services:
+  - type: web
+    name: klab-crm
+    runtime: node
+    region: virginia
+    plan: 0.5c-512mb
+    branch: main
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /salud
+    autoDeployTrigger: 'off' # Las versiones nuevas se publican a mano, para no cortar al equipo
+    disk:
+      name: datos
+      mountPath: /var/data
+      sizeGB: 5
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATA_DIR
+        value: /var/data
+      - key: MAIL_NOMBRE
+        value: Klab Soft
+      - key: WA_PLANTILLA_IDIOMA
+        value: es_AR
+      # Render pide estos valores al crear el servicio. Los que no tengas, dejalos vacíos.
+      - key: URL_PUBLICA
+        sync: false
+      - key: CUIT_PROPIO
+        sync: false
+      - key: MAIL_USER
+        sync: false
+      - key: MAIL_PASS
+        sync: false
+      - key: META_VERIFY_TOKEN
+        sync: false
+      - key: IG_TOKEN
+        sync: false
+      - key: IG_APP_SECRET
+        sync: false
+      - key: WA_TOKEN
+        sync: false
+      - key: WA_PHONE_ID
+        sync: false
+      - key: WA_APP_SECRET
+        sync: false
+      - key: WA_PLANTILLA_AVISO
+        sync: false
