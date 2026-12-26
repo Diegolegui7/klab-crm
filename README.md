@@ -27,7 +27,7 @@ Necesita [Node.js](https://nodejs.org) 22.13 o más nuevo.
 4. La primera vez, abrí el enlace que aparece en la ventana para crear tu usuario.
 
 ### Mail
-De la casilla solo entran las respuestas a casos que ya existen. Los demás mails no se descargan ni se guardan: del resto se mira solo remitente, asunto y a qué mensaje responde. Los casos nuevos nacen en el formulario.
+De la casilla entran las respuestas a casos que ya existen y los mails nuevos de contactos registrados (los que ya dejaron ese mail en un caso), que abren un caso nuevo en su misma ficha. Los del propio equipo no abren casos. Los demás mails no se descargan ni se guardan: del resto se mira solo remitente, asunto y a qué mensaje responde. Las personas nuevas entran por el formulario.
 
 En la cuenta de Google activá la verificación en dos pasos, creá una contraseña de aplicación y cargala en `MAIL_PASS`. En Workspace, el administrador puede tenerlas deshabilitadas.
 

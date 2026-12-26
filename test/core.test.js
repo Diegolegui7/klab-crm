@@ -202,6 +202,16 @@ test('mail: de la casilla solo entra lo que sigue un caso', async () => {
   assert.equal(msg('mail', f, 'gracias', { subject: `Re: aviso [#${r.caso}]` }).ticketId, r.caso); assert.equal(core.list({}).length, 1);
   core.update(r.caso, u, { deleted: true }); assert.equal(es(`Re: aviso [#${r.caso}]`, f), false);
 });
+test('mail: un contacto registrado escribe de cero y abre otro caso en su ficha', async () => {
+  const { core, msg } = setup(), f = 'ana@sur.example', antes = core.esDeUnCaso({ from: f, at: 9e15 });
+  const r = core.form(F()); await r.aviso;
+  const c = core.detail(r.caso).ticket.created, es = (from, at) => core.esDeUnCaso({ refs: [], subject: 'Otra consulta', from, at });
+  assert.equal(antes, false); assert.equal(es(f, c + 1), true); assert.equal(es('banco@x.example', c + 1), false);
+  assert.equal(es(f, c - 1), false); assert.equal(es(f, 0), false);
+  const m = msg('mail', f, 'Necesito otra cosa', { subject: 'Otra consulta' }), m2 = msg('mail', f, 'Y una más', { subject: 'Tercera' });
+  assert.equal(new Set([r.caso, m.ticketId, m2.ticketId]).size, 3); assert.equal(core.customers('').length, 1);
+  assert.equal(core.detail(m.ticketId).customer.id, core.detail(r.caso).customer.id); assert.equal(core.detail(m.ticketId).ticket.subject, 'Otra consulta');
+});
 test('número de caso al azar: no se repite y el hilo sigue en el caso más nuevo', () => {
   const db = openDb(':memory:'), c = { t: 1e12 }, ns = [90000, 90000, 30000, 30000, 50000], core = createCore(db, { now: () => c.t, azar: () => ns.shift() });
   const m = (body, extId) => { c.t += 1000; return core.inbound({ channel: 'instagram', externalId: 'x', body, extId }).ticketId; };
