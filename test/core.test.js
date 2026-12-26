@@ -186,3 +186,12 @@ test('formulario: se responde por mail y la contestación vuelve al mismo caso',
   assert.equal(m.ticketId, r.caso); assert.equal(core.detail(r.caso).customer.identities.length, 2); assert.equal(core.customers('').length, 1);
   const s = core.form(F({ mail: '', documento: '30111222' })); await s.aviso; assert.equal(core.detail(s.caso).ticket.connected, false);
 });
+test('mail: de la casilla solo entra lo que sigue un caso', async () => {
+  const { core, msg, sent, u } = setup(), r = core.form(F()), f = 'ana@sur.example'; await r.aviso;
+  const es = (subject, from, refs = []) => core.esDeUnCaso({ subject, from, refs });
+  assert.equal(es('Resumen del banco', 'banco@x.example'), false); assert.equal(es('Hola', f), false);
+  assert.equal(es(`Re: aviso [#${r.caso}]`, 'otro@x.example'), false); assert.equal(es(`Re: aviso [#${r.caso}]`, f), true);
+  await core.reply(r.caso, u, { body: 'Ya lo vemos' }); assert.equal(es('Re: x', f, ['out' + sent.length]), true);
+  assert.equal(msg('mail', f, 'gracias', { subject: `Re: aviso [#${r.caso}]` }).ticketId, r.caso); assert.equal(core.list({}).length, 1);
+  core.update(r.caso, u, { deleted: true }); assert.equal(es(`Re: aviso [#${r.caso}]`, f), false);
+});
