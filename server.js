@@ -104,7 +104,7 @@ async function api(req, res, url) {
     return send(res, 200, { caso: core.form(b).caso });
   }
   const user = auth(req);
-  if (is('GET', 'me')) return send(res, 200, { user: user ? { id: user.id, name: user.name, admin: !!user.admin } : null, setup: !db.get('SELECT 1 FROM users'), demo: DEMO });
+  if (is('GET', 'me')) return send(res, 200, { user: user ? { id: user.id, name: user.name, admin: !!user.admin } : null, setup: !db.get('SELECT 1 FROM users'), demo: DEMO, casilla: user ? env.MAIL_USER || null : undefined });
   if (is('POST', 'setup')) {
     const b = await body();
     if (!setupCode || db.get('SELECT 1 FROM users') || b.code !== setupCode) throw new AppError('Abrí el enlace que aparece en la ventana del CRM', 403);

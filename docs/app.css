@@ -31,6 +31,7 @@ select option{background:#0d2530}
 label{display:block;font-weight:500;color:var(--soft);font-size:13px}label>input,label>select,label>textarea{margin-top:.35rem;font-size:14px;color:var(--text);font-weight:400}
 
 .shell{height:100%;display:grid;grid-template-columns:212px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+@media(min-width:821px){.shell:not(:has(>.demo)){grid-template-rows:minmax(0,1fr)}}
 .demo{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:1rem;padding:.4rem 1rem;background:linear-gradient(90deg,rgba(31,163,154,.28),rgba(240,115,90,.22));font-size:13px;color:var(--text)}
 .demo button{font-weight:600;color:var(--coral2);padding:4px 2px}.demo button:hover{text-decoration:underline;text-underline-offset:3px}
 .side{grid-column:1;display:flex;flex-direction:column;padding:1.1rem .75rem 1rem;background:linear-gradient(180deg,#071822,#05111a);border-right:1px solid var(--line);overflow:auto}

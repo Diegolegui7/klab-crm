@@ -116,14 +116,14 @@ function drawThread() {
   drawComp();
 }
 function drawComp() {
-  const t = S.open.ticket, comp = $('.comp'), why = t.deleted ? 'El caso está en Eliminados. Restauralo para seguir.' : t.status === 'cerrado' ? 'El ticket está cerrado. Reabrilo para volver a responder.' : t.channel === 'web' && !t.connected ? (t.email ? 'El mail todavía no está conectado: respondé por fuera y dejá una nota interna con lo que hablaron.' : 'No dejó mail. Respondele por WhatsApp y dejá una nota interna con lo que hablaron.') : !t.connected ? `${CH[t.channel]} todavía no está conectado. Podés dejar una nota interna.` : !t.can_reply ? `Pasaron más de 24 horas desde el último mensaje y ${CH[t.channel]} no permite responder. Escribile por otro canal.` : '';
+  const t = S.open.ticket, comp = $('.comp'), why = t.deleted ? 'El caso está en Eliminados. Restauralo para seguir.' : t.status === 'cerrado' ? 'El ticket está cerrado. Reabrilo para volver a responder.' : t.channel === 'web' && !t.connected ? (t.email ? 'El CRM todavía no puede enviar solo. Escribí tu respuesta y elegí por dónde mandarla: se abre con el texto listo.' : 'No dejó mail. Escribí tu respuesta y mandala por WhatsApp: se abre con el texto listo.') : !t.connected ? `${CH[t.channel]} todavía no está conectado. Podés dejar una nota interna.` : !t.can_reply ? `Pasaron más de 24 horas desde el último mensaje y ${CH[t.channel]} no permite responder. Escribile por otro canal.` : '';
   comp.classList.toggle('note', S.note);
   $('[data-a=reply]', comp).textContent = `Responder por ${CH[t.channel === 'web' ? 'mail' : t.channel]}`; $('[data-a=reply]', comp).setAttribute('aria-pressed', !S.note); $('[data-a=note]', comp).setAttribute('aria-pressed', S.note);
   $('#body').placeholder = S.note ? 'Solo la ve el equipo' : `Escribile a ${S.open.customer.name}`;
   $('#next').hidden = S.note; if (!$('#next').options.length) $('#next').innerHTML = opts({ '': 'Mantener estado', pendiente: 'Dejar pendiente', resuelto: 'Marcar resuelto', cerrado: 'Cerrar caso' }, '');
   $('.btn.main', comp).textContent = S.note ? 'Guardar nota' : 'Enviar'; $('.btn.main', comp).disabled = !S.note && !!why;
   const w = $('.warn'); w.hidden = S.note || !why; w.textContent = why;
-  if (t.channel === 'web' && why && !t.deleted && t.status !== 'cerrado') w.insertAdjacentHTML('beforeend', `<span class="out">${t.phone ? `<a class="btn ghost small" target="_blank" rel="noreferrer" href="https://wa.me/${esc(t.phone)}">Abrir WhatsApp</a>` : ''}${t.email ? `<a class="btn ghost small" href="mailto:${esc(encodeURIComponent(t.email).replace('%40', '@'))}">Escribir mail</a>` : ''}</span>`);
+  if (t.channel === 'web' && why && !t.deleted && t.status !== 'cerrado') w.insertAdjacentHTML('beforeend', `<span class="out">${t.phone ? '<button type="button" class="btn ghost small" data-a="porWa">Mandar por WhatsApp</button>' : ''}${t.email ? '<button type="button" class="btn ghost small" data-a="porMail">Mandar por Gmail</button>' : ''}</span>`);
 }
 
 // ---------- Ficha del cliente ----------
@@ -207,6 +207,8 @@ const A = {
     const b = window.KLAB_DEMO ? new Blob([await api('GET', 'excel')]) : await fetch('/api/excel', { headers: { 'X-Klab': '1' } }).then(r => { if (!r.ok) throw new Error('No se pudo armar el Excel'); return r.blob(); });
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: 'Seguimiento de clientes.xlsx' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Excel descargado');
   },
+  porWa() { afuera('WhatsApp', x => `https://wa.me/${S.open.ticket.phone}?${new URLSearchParams({ text: x })}`); },
+  porMail() { const t = S.open.ticket; afuera('Gmail', x => `https://mail.google.com/mail/?${new URLSearchParams({ ...(S.casilla && { authuser: S.casilla }), view: 'cm', fs: 1, to: t.email, su: `Tu consulta en Klab Soft [#${t.id}]`, body: x })}`); },
   reply() { S.note = false; drawComp(); $('#body').focus(); }, note() { S.note = true; drawComp(); $('#body').focus(); },
   async one() { S.all = false; drawThread(); }, async all() { S.all = true; await openTicket(S.open.ticket.id); },
   async copyForm(b) { await navigator.clipboard.writeText(b.dataset.u); toast('Enlace copiado'); },
@@ -233,6 +235,13 @@ const F = {
   async user(d) { await api('POST', 'users', d); await equipoPage(); toast(`${d.name} ya puede entrar`); },
   async login(d) { await api('POST', 'login', d); location.reload(); }, async setup(d) { await api('POST', 'setup', d); location.hash = ''; location.reload(); },
 };
+// Mientras el canal no está conectado: abre WhatsApp o Gmail con el texto escrito y deja la nota lista para guardar.
+function afuera(por, url) {
+  const x = $('#body').value.trim(); if (!x) { $('#body').focus(); return toast('Primero escribí la respuesta'); }
+  open(url(x).replace(/\+/g, '%20'), '_blank', 'noopener');
+  $('#body').value = S.drafts[S.open.ticket.id] = `Respondido por ${por}: ${x}`; S.note = true; drawComp();
+  toast('Cuando lo mandes, tocá Guardar nota para que quede en el caso');
+}
 async function sendReply() {
   const id = S.open.ticket.id, body = $('#body').value, btn = $('.comp .btn.main'), note = S.note;
   if (!body.trim()) return $('#body').focus(); if (btn.disabled) return;
@@ -269,7 +278,7 @@ const route = safe(async () => {
 let lt; const live = () => { clearTimeout(lt); lt = setTimeout(safe(async () => { if (S.section !== 'tickets' || !$('.desk')) return; await loadList(); shell('tickets'); if (S.open) await openTicket(S.open.ticket.id); else drawList(); }), 150); };
 (async () => {
   try {
-    const m = await api('GET', 'me'); S.demo = m.demo;
+    const m = await api('GET', 'me'); S.demo = m.demo; S.casilla = m.casilla;
     if (!m.user) return loginPage(m.setup);
     S.me = m.user;
     if (S.demo && !location.hash) history.replaceState(null, '', '#/t/2');
