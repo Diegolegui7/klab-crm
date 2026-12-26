@@ -64,10 +64,16 @@ test('menú: una sola vez, clasifica, pide documento y agradece', async () => {
   const t = await m('f', 'hola'); assert.match(sent[0].body, /1\. .*\n2\. /);
   await m('f', 'estan?'); assert.equal(sent.length, 1); assert.equal(core.detail(t).ticket.area, 'sin');
   await m('f', '2'); assert.equal(core.detail(t).ticket.area, 'soporte'); assert.match(sent[1].body, /CUIT.*DNI/);
-  await m('f', '30.111.222'); assert.equal(core.detail(t).customer.dni, '30111222'); assert.match(sent[2].body, /Gracias/);
-  await m('f', '1'); assert.equal(sent.length, 3);
-  const v = await m('g', 'buenas'); await m('g', '1'); assert.equal(core.detail(v).ticket.area, 'ventas');
-  core.setAuto({ on: false }); await m('h', 'hola'); assert.equal(sent.length, 5);
+  await m('f', '30.111.222'); assert.equal(core.detail(t).customer.dni, '30111222'); assert.match(sent[2].body, /contanos/);
+  await m('f', 'gracias'); assert.equal(sent.length, 3);
+  await m('f', 'No anda el mail'); assert.match(sent[3].body, /registramos/); assert.equal(core.detail(t).ticket.subject, 'No anda el mail'); assert.equal(core.rows()[0].consulta, 'No anda el mail');
+  await m('f', '1'); assert.equal(sent.length, 4);
+  const v = await m('g', 'buenas'); await m('g', '1'); assert.equal(core.detail(v).ticket.area, 'ventas'); assert.match(sent[5].body, /CUIT o DNI/);
+  await m('g', 'Quiero una web'); assert.match(sent[6].body, /falta/); await m('g', 'después te lo paso'); assert.equal(sent.length, 7);
+  await m('g', 'dni 30.222.333'); assert.match(sent[7].body, /registramos/); assert.match(core.rows()[0].consulta, /Quiero una web/);
+  const z = await m('z', 'hola'); await m('z', '1\nNombre: Ana Paz\nEmpresa: Sur SA\nCUIT o DNI: 30.333.444\nQué necesitás: una app'); assert.equal(sent.length, 10); assert.match(sent[9].body, /registramos/);
+  const d = core.detail(z); assert.deepEqual([d.customer.name, d.customer.company, d.customer.dni, d.ticket.subject], ['Ana Paz', 'Sur SA', '30333444', 'una app']);
+  core.setAuto({ on: false }); await m('h', 'hola'); assert.equal(sent.length, 10);
   assert.equal(msg('mail', 'q', 'hola').say, null);
 });
 test('eliminar, restaurar y borrar para siempre', () => {
