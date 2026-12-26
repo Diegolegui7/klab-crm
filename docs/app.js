@@ -8,13 +8,13 @@ const I = {
   inbox: '<path d="M4 13 6.500 5h11L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 13h4.500l1.500 2.500h4l1.500-2.500H20"/>', user: '<circle cx="12" cy="8" r="3.700"/><path d="M5 20c.6-4 3.500-6 7-6s6.400 2 7 6"/>', none: '<circle cx="12" cy="12" r="8" stroke-dasharray="3 3.300"/>',
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>', check: '<circle cx="12" cy="12" r="8"/><path d="m8.700 12.200 2.300 2.300 4.3-4.700"/>', bot: '<path d="M4 7h16M4 12h10M4 17h7"/>',
   people: '<circle cx="9" cy="8.500" r="3.200"/><path d="M3 19c.5-3.400 3-5 6-5s5.500 1.600 6 5M15.500 5.600a3.200 3.200 0 0 1 0 5.800M17.500 14.300c2 .7 3.200 2.300 3.500 4.700"/>', plug: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
-  team: '<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="10" r="2.500"/><path d="M8 17c.5-2 2-3 4-3s3.500 1 4 3"/>', search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.500-4.500"/>', back: '<path d="m14 6-6 6 6 6"/>', out: '<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/>', cut: '<path d="M9 15 7 17a3.500 3.500 0 0 1-5-5l2.500-2.500M15 9l2-2a3.500 3.500 0 0 1 5 5l-2.500 2.500M8 4v2M4 8h2M16 20v-2M20 16h-2"/>', sale: '<path d="M4 12V5a1 1 0 0 1 1-1h7l8 8-8 8z"/><path d="M8.500 8.500h.01"/>', help: '<circle cx="12" cy="12" r="8"/><path d="M9.800 9.700a2.300 2.300 0 1 1 3.200 2.100c-.7.4-1 .8-1 1.500M12 16h.01"/>', trash: '<path d="M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7"/>', sheet: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M4 15h16M10 4v16"/>',
+  team: '<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="10" r="2.500"/><path d="M8 17c.5-2 2-3 4-3s3.500 1 4 3"/>', search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.500-4.500"/>', back: '<path d="m14 6-6 6 6 6"/>', out: '<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/>', cut: '<path d="M9 15 7 17a3.500 3.500 0 0 1-5-5l2.500-2.500M15 9l2-2a3.500 3.500 0 0 1 5 5l-2.500 2.500M8 4v2M4 8h2M16 20v-2M20 16h-2"/>', sale: '<path d="M4 12V5a1 1 0 0 1 1-1h7l8 8-8 8z"/><path d="M8.500 8.500h.01"/>', help: '<circle cx="12" cy="12" r="8"/><path d="M9.800 9.700a2.300 2.300 0 1 1 3.200 2.100c-.7.4-1 .8-1 1.500M12 16h.01"/>', trash: '<path d="M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7"/>', board: '<rect x="4" y="4" width="4.500" height="16" rx="1.500"/><rect x="10" y="4" width="4.500" height="10" rx="1.500"/><rect x="16" y="4" width="4.500" height="13" rx="1.500"/>', clip: '<path d="m19 11.500-7.300 7.300a4.500 4.500 0 0 1-6.400-6.400l7.800-7.800a3 3 0 0 1 4.300 4.300l-7.600 7.500a1.500 1.500 0 0 1-2.200-2.100l6.700-6.700"/>', x: '<path d="m7 7 10 10M17 7 7 17"/>', sheet: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M4 15h16M10 4v16"/>',
 };
 const ic = (k, s) => svg(I[k], s), CH = { mail: 'Mail', instagram: 'Instagram', whatsapp: 'WhatsApp', web: 'Formulario' };
 const ST = { nuevo: 'Nuevo', abierto: 'Abierto', pendiente: 'Pendiente', resuelto: 'Resuelto', cerrado: 'Cerrado' }, PR = { baja: 'Baja', normal: 'Normal', alta: 'Alta', urgente: 'Urgente' };
 const AR = { sin: 'Sin clasificar', ventas: 'Ventas', soporte: 'Soporte' };
 const VIEWS = { activos: ['Bandeja', 'inbox'], ventas: ['Ventas', 'sale'], soporte: ['Soporte', 'help'], sinclas: ['Sin clasificar', 'none'], mios: ['Asignados a mí', 'user'], pendientes: ['En espera', 'clock'], cerrados: ['Cerrados', 'check'], auto: ['Boletines', 'bot'], papelera: ['Eliminados', 'trash'] };
-const S = { me: null, demo: false, view: 'activos', channel: '', q: '', users: [], counts: {}, tickets: [], open: null, all: false, note: false, drafts: {}, just: false };
+const S = { me: null, demo: false, view: 'activos', channel: '', q: '', users: [], counts: {}, tickets: [], open: null, all: false, note: false, drafts: {}, files: {}, tags: [], tagging: false, bf: { q: '', tag: '', who: '', area: '' }, just: false };
 
 async function api(method, path, body) {
   if (window.KLAB_DEMO) return window.KLAB_DEMO.api(method, path, body);
@@ -33,6 +33,10 @@ const dayName = t => { const d = new Date(t), n = new Date(), k = Math.round((ne
 const ago = t => { const m = (Date.now() - t) / 6e4; return m < 1 ? 'ahora' : m < 60 ? `${m | 0} min` : m < 1440 ? `${m / 60 | 0} h` : m < 10080 ? `${m / 1440 | 0} d` : new Date(t).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }); };
 const ini = n => esc(String(n ?? '?').split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase());
 const opts = (o, v) => Object.entries(o).map(([k, n]) => `<option value="${k}"${k === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join('');
+// Cada etiqueta tiene siempre el mismo color.
+const hue = s => { let h = 7; for (const c of s.toLowerCase()) h = (h * 33 + c.codePointAt(0)) >>> 0; return [172, 14, 42, 265, 205, 330, 100, 232][h % 8]; };
+const tag = (t, quita) => `<span class="tag" style="--h:${hue(t)}">${esc(t)}${quita ? `<button type="button" data-a="untag" data-t="${esc(t)}" aria-label="Quitar etiqueta ${esc(t)}">${ic('x', 13)}</button>` : ''}</span>`;
+const fileUrl = f => window.KLAB_DEMO ? window.KLAB_DEMO.archivo(f.id) : `/api/files/${f.id}`;
 const isDesk = () => matchMedia('(min-width:821px)').matches;
 
 // ---------- Marco ----------
@@ -41,7 +45,7 @@ function shell(section) {
   if (!$('.shell')) app.innerHTML = `<div class="shell">${S.demo ? '<div class="demo"><span>Demo con datos inventados<i>. No se envía nada a nadie.</i></span><button data-a="sim">Simular un mensaje</button></div>' : ''}<aside class="side"></aside><main class="main"></main></div>`;
   $('.side').innerHTML = `<div class="logo"><img src="logo-white.png" alt="Klab Soft"></div>
   <nav class="nav views" aria-label="Tickets">${Object.entries(VIEWS).map(([k, [n, i]]) => link(`#/v/${k}`, i, n, section === 'tickets' && S.view === k, S.counts[k])).join('')}</nav>
-  <nav class="nav" aria-label="Secciones">${link('#/v/activos', 'inbox', 'Tickets', section === 'tickets', 0, 'inbox')}${link('#/clientes', 'people', 'Clientes', section === 'clientes')}${link('#/automatico', 'bot', 'Respuestas', section === 'automatico', 0, 'hide-s')}${link('#/canales', 'plug', 'Canales', section === 'canales')}${link('#/equipo', 'team', 'Equipo', section === 'equipo')}</nav>
+  <nav class="nav" aria-label="Secciones">${link('#/v/activos', 'inbox', 'Tickets', section === 'tickets', 0, 'inbox')}${link('#/estados', 'board', 'Estados', section === 'estados')}${link('#/clientes', 'people', 'Clientes', section === 'clientes')}${link('#/automatico', 'bot', 'Respuestas', section === 'automatico', 0, 'hide-s')}${link('#/canales', 'plug', 'Canales', section === 'canales')}${link('#/equipo', 'team', 'Equipo', section === 'equipo')}</nav>
   <div class="me"><span class="av">${ini(S.me.name)}</span>${esc(S.me.name)}${S.demo ? '' : `<button data-a="logout" aria-label="Cerrar sesión" title="Cerrar sesión">${ic('out')}</button>`}</div>`;
   S.section = section;
   return $('.main');
@@ -58,12 +62,13 @@ function drawList() {
   const el = $('.rows'); if (!el) return;
   el.innerHTML = S.tickets.map(t => `<a class="row ${t.channel} ${t.unread ? 'un' : ''} ${t.id === S.open?.ticket.id ? 'on' : ''}" href="#/t/${t.id}">
     <span class="ci" title="${CH[t.channel]}">${ic(t.channel, 16)}</span><span class="who">${esc(t.customer)}${t.company ? `, ${esc(t.company)}` : ''}</span><time>${ago(t.updated)}</time>
-    <span class="sub">${esc(t.subject)}</span>${t.preview && t.preview !== t.subject ? `<span class="pre">${esc(t.preview)}</span>` : ''}
+    <span class="sub">${esc(t.subject)}</span>${t.preview && t.preview !== t.subject ? `<span class="pre">${esc(t.preview)}</span>` : ''}${t.tags.length ? `<span class="tgs">${t.tags.map(x => tag(x)).join('')}</span>` : ''}
     <span class="tags"><span class="st s-${t.status}">${ST[t.status]}</span>${/alta|urgente/.test(t.priority) ? `<span class="pr-${t.priority}">${PR[t.priority]}</span>` : ''}${t.assignee ? `<span>${esc(t.assignee)}</span>` : ''}${t.area === 'sin' ? '' : `<span>${AR[t.area]}</span>`}${t.cuit || t.dni ? `<span class="cu">${t.cuit ? fmtC(t.cuit) : 'DNI ' + fmtD(t.dni)}</span>` : ''}</span></a>`).join('')
     || `<div class="empty"><h3>${S.q ? 'Sin resultados' : 'No hay tickets acá'}</h3><p>${S.q ? 'Probá con otro nombre, CUIT, DNI o palabra del mensaje.' : 'Cuando llegue un mensaje, aparece solo.'}</p></div>`;
 }
 async function ticketsPage(id) {
   if (!S.users.length) S.users = await api('GET', 'users');
+  S.tags = await api('GET', 'tags');
   await loadList();
   const main = shell('tickets');
   if (!$('.desk')) {
@@ -78,7 +83,7 @@ async function ticketsPage(id) {
   if (!id && isDesk() && S.tickets[0]) return location.replace(`#/t/${S.tickets[0].id}`);
   $('.desk').classList.toggle('open', !!id); $('.desk').classList.remove('info');
   if (!id) { S.open = null; drawList(); $('.thread').innerHTML = '<div class="empty"><h2>Todo al día</h2><p>No hay tickets en esta vista.</p></div>'; $('.panel').innerHTML = ''; return; }
-  if (S.open?.ticket.id !== id) { S.note = false; S.all = false; }
+  if (S.open?.ticket.id !== id) { S.note = false; S.all = false; S.tagging = false; }
   await openTicket(id);
 }
 async function openTicket(id) {
@@ -97,20 +102,23 @@ function flow({ messages, events }, ctx, showChannel) {
     const who = inn ? ctx.name : x.auto ? 'Respuesta automática' : x.user ?? 'Klab, desde fuera del CRM';
     return `${sep}<article class="item ${x.kind} ${x.status} ${ch}">${inn ? `<span class="ci">${ic(ch, 16)}</span>` : `<span class="av">${x.auto ? ic('bot', 15) : ini(x.user ?? 'K')}</span>`}
       <div class="meta"><b>${esc(who)}</b>${x.kind === 'nota' ? '<span>nota interna</span>' : showChannel ? `<span>por ${CH[ch]}</span>` : ''}<time>${hm(x.created)}</time>${showChannel ? `<a href="#/t/${x.ticket_id}">ticket ${x.ticket_id}</a>` : ''}${x.status === 'enviando' ? '<span>enviando…</span>' : ''}${x.status === 'error' ? `<span class="err">No salió: ${esc(x.error)}</span>` : ''}</div>
-      <div class="bub">${cuits(x.body)}</div>${x.files.length ? `<div class="files">${x.files.map(f => `<a href="/api/files/${f.id}" target="_blank" rel="noopener">${/^image\/(png|jpeg|webp|gif)$/.test(f.mime) ? `<img src="/api/files/${f.id}" alt="${esc(f.name)}" loading="lazy">` : esc(f.name)}</a>`).join('')}</div>` : ''}</article>`;
+      ${x.body || !x.files.length ? `<div class="bub">${cuits(x.body)}</div>` : ''}${x.files.length ? `<div class="files">${x.files.map(f => `<a href="${fileUrl(f)}" target="_blank" rel="noopener">${/^image\/(png|jpeg|webp|gif)$/.test(f.mime) ? `<img src="${fileUrl(f)}" alt="${esc(f.name)}" loading="lazy">` : esc(f.name)}</a>`).join('')}</div>` : ''}</article>`;
   }).join('');
 }
 function drawThread() {
   const { ticket: t, customer: c, messages, events } = S.open, el = $('.thread');
   if (el.dataset.id !== String(t.id)) {
     el.dataset.id = t.id;
-    el.innerHTML = `<header></header><div class="flow" tabindex="0" aria-label="Mensajes"></div><p class="warn" hidden></p><form class="comp"><div class="tabs"><button type="button" data-a="reply"></button><button type="button" data-a="note">Nota interna</button></div><textarea id="body" aria-label="Mensaje"></textarea><footer><span>Ctrl + Enter para enviar</span><select id="next" aria-label="Estado al enviar"></select><button class="btn main small">Enviar</button></footer></form>`;
+    el.innerHTML = `<header></header><div class="flow" tabindex="0" aria-label="Mensajes"></div><p class="warn" hidden></p><form class="comp"><div class="tabs"><button type="button" data-a="reply"></button><button type="button" data-a="note">Nota interna</button></div><textarea id="body" aria-label="Mensaje"></textarea><div class="adj"></div><footer><button type="button" class="ib" data-a="clip" aria-label="Adjuntar imagen o PDF" title="Adjuntar imagen o PDF">${ic('clip', 19)}</button><input type="file" id="fl" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf" multiple hidden><span>Ctrl + Enter para enviar</span><select id="next" aria-label="Estado al enviar"></select><button class="btn main small">Enviar</button></footer></form>`;
     $('#body').value = S.drafts[t.id] ?? '';
   }
+  const f = $('.flow', el), stick = f.scrollHeight - f.scrollTop - f.clientHeight < 80 || f.dataset.k !== `${t.id}${S.all}`;
+  const escribe = $('#nt') && document.activeElement === $('#nt'), nt = $('#nt')?.value ?? '';
   $('header', el).innerHTML = `<div class="top"><a class="back" href="#/v/${S.view}" aria-label="Volver a la lista">${ic('back', 22)}</a><h2><span class="num">#${t.id}</span>${esc(t.subject)}</h2><div class="acts">${t.deleted ? `<button class="btn ghost small" data-a="restore">Restaurar</button>${S.me.admin ? '<button class="btn ghost small" data-a="purge">Borrar para siempre</button>' : ''}` : `<button class="btn ghost small" data-a="${/resuelto|cerrado/.test(t.status) ? 'reopen' : 'shut'}">${/resuelto|cerrado/.test(t.status) ? 'Reabrir' : 'Cerrar caso'}</button><button class="ib" data-a="del" aria-label="Eliminar caso" title="Eliminar caso">${ic('trash')}</button>`}</div></div><div class="sure"></div>
     <div class="ctl"><select data-p="area" aria-label="Tipo de consulta">${opts(AR, t.area)}</select><select data-p="status" aria-label="Estado">${opts(ST, t.status)}</select><select data-p="priority" aria-label="Prioridad">${opts(Object.fromEntries(Object.entries(PR).map(([k, v]) => [k, 'Prioridad ' + v.toLowerCase()])), t.priority)}</select><select data-p="assignee_id" aria-label="Responsable"><option value="">Sin asignar</option>${opts(Object.fromEntries(S.users.filter(u => u.active || u.id === t.assignee_id).map(u => [u.id, u.name])), t.assignee_id)}</select>
-    <button class="btn ghost small pan" data-a="info">Cliente</button><div class="seg" role="group" aria-label="Historial"><button data-a="one" aria-pressed="${!S.all}">Este ticket</button><button data-a="all" aria-pressed="${S.all === true}">Todo el cliente</button><button data-a="mails" aria-pressed="${S.all === 'mails'}">Mails</button></div></div>`;
-  const f = $('.flow', el), stick = f.scrollHeight - f.scrollTop - f.clientHeight < 80 || f.dataset.k !== `${t.id}${S.all}`;
+    <button class="btn ghost small pan" data-a="info">Cliente</button><div class="seg" role="group" aria-label="Historial"><button data-a="one" aria-pressed="${!S.all}">Este ticket</button><button data-a="all" aria-pressed="${S.all === true}">Todo el cliente</button><button data-a="mails" aria-pressed="${S.all === 'mails'}">Mails</button></div></div>
+    <div class="tgs">${t.tags.map(x => tag(x, true)).join('')}${S.tagging ? '' : `<button class="link" data-a="tagging">${t.tags.length ? 'Agregar etiqueta' : 'Agregar etiqueta: de qué se trata'}</button>`}</div>${S.tagging ? `<form class="tagf" data-f="tag"><input id="nt" name="tag" maxlength="30" autocomplete="off" aria-label="Etiqueta nueva" placeholder="Elegí una o escribí otra"><button class="btn ghost small">Agregar</button><button type="button" class="link" data-a="tagging">Listo</button><div class="tgs">${S.tags.filter(x => !t.tags.includes(x)).map(x => `<button type="button" class="tag" style="--h:${hue(x)}" data-a="addtag" data-t="${esc(x)}">${esc(x)}</button>`).join('')}</div></form>` : ''}`;
+  if ($('#nt')) { $('#nt').value = nt; if (escribe) $('#nt').focus(); }
   if (S.all === 'mails') { if (f.dataset.k !== `${t.id}mails`) { f.dataset.k = `${t.id}mails`; loadMails(f, c); } return drawComp(); }
   f.innerHTML = flow(S.all ? S.line : { messages, events }, { name: c.name, channel: t.channel }, S.all); f.dataset.k = `${t.id}${S.all}`;
   if (stick) f.scrollTop = f.scrollHeight;
@@ -134,7 +142,8 @@ document.addEventListener('toggle', async e => {
 }, true);
 function drawComp() {
   const t = S.open.ticket, comp = $('.comp'), why = t.deleted ? 'El caso está en Eliminados. Restauralo para seguir.' : t.status === 'cerrado' ? 'El ticket está cerrado. Reabrilo para volver a responder.' : t.channel === 'web' && !t.connected ? (t.email ? 'El CRM todavía no puede enviar solo. Escribí tu respuesta y elegí por dónde mandarla: se abre con el texto listo.' : 'No dejó mail. Escribí tu respuesta y mandala por WhatsApp: se abre con el texto listo.') : !t.connected ? `${CH[t.channel]} todavía no está conectado. Podés dejar una nota interna.` : !t.can_reply ? `Pasaron más de 24 horas desde el último mensaje y ${CH[t.channel]} no permite responder. Escribile por otro canal.` : '';
-  comp.classList.toggle('note', S.note);
+  comp.classList.toggle('note', S.note); drawFiles();
+  $('[data-a=clip]', comp).hidden = !S.note && !/mail|web/.test(t.channel);
   $('[data-a=reply]', comp).textContent = `Responder por ${CH[t.channel === 'web' ? 'mail' : t.channel]}`; $('[data-a=reply]', comp).setAttribute('aria-pressed', !S.note); $('[data-a=note]', comp).setAttribute('aria-pressed', S.note);
   $('#body').placeholder = S.note ? 'Solo la ve el equipo' : `Escribile a ${S.open.customer.name}`;
   $('#next').hidden = S.note; if (!$('#next').options.length) $('#next').innerHTML = opts({ '': 'Mantener estado', pendiente: 'Dejar pendiente', resuelto: 'Marcar resuelto', cerrado: 'Cerrar caso' }, '');
@@ -142,6 +151,63 @@ function drawComp() {
   const w = $('.warn'); w.hidden = S.note || !why; w.textContent = why;
   if (t.channel === 'web' && why && !t.deleted && t.status !== 'cerrado') w.insertAdjacentHTML('beforeend', `<span class="out">${t.phone ? '<button type="button" class="btn ghost small" data-a="porWa">Mandar por WhatsApp</button>' : ''}${t.email ? '<button type="button" class="btn ghost small" data-a="porMail">Mandar por Gmail</button>' : ''}</span>`);
 }
+
+// ---------- Adjuntos ----------
+const mb = n => n < 1e6 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1).replace('.', ',')} MB`;
+function drawFiles() {
+  const l = S.files[S.open.ticket.id] ?? [];
+  $('.adj').innerHTML = l.map((f, i) => `<span class="fl">${f.mime === 'application/pdf' ? '<b>PDF</b>' : `<img src="${f.url}" alt="">`}<span title="${esc(f.name)}">${esc(f.name)}</span><small>${mb(f.size)}</small><button type="button" data-a="unfile" data-i="${i}" aria-label="Quitar ${esc(f.name)}">${ic('x', 15)}</button></span>`).join('');
+}
+async function addFiles(list) {
+  const t = S.open?.ticket, all = [...list]; if (!t || !all.length || !$('.comp')) return;
+  if (!S.note && !/mail|web/.test(t.channel)) throw new Error('Los adjuntos salen solo por mail');
+  for (const f of all) if (!/^(image\/(png|jpeg|webp|gif)|application\/pdf)$/.test(f.type)) throw new Error(`“${f.name}” no es una imagen ni un PDF`);
+  const l = S.files[t.id] ??= [];
+  if (l.length + all.length > 10) throw new Error('Se pueden adjuntar hasta 10 archivos por mensaje');
+  if ([...l, ...all].reduce((n, f) => n + f.size, 0) > 15 * 1048576) throw new Error('Los adjuntos pasan los 15 MB en total. Mandalos en dos mensajes.');
+  l.push(...await Promise.all(all.map(f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok({ name: f.name, mime: f.type, size: f.size, url: r.result }); r.onerror = () => no(new Error(`No se pudo leer “${f.name}”`)); r.readAsDataURL(f); }))));
+  if (S.open?.ticket.id === t.id && $('.adj')) drawFiles();
+}
+
+// ---------- Tablero por estado ----------
+const COL = { nuevo: 'Todavía sin responder', abierto: 'Lo estamos trabajando', pendiente: 'Esperamos algo del cliente', resuelto: 'Hecho, por si vuelve a escribir', cerrado: 'Terminado' };
+async function estadosPage() {
+  [S.users, S.tags, S.board] = await Promise.all([api('GET', 'users'), api('GET', 'tags'), api('GET', 'tickets?view=tablero')]);
+  S.counts = S.board.counts;
+  const main = shell('estados');
+  if (!$('.board')) main.innerHTML = `<div class="kan"><header><div><h1>Estados</h1><p class="quiet">Mové cada caso de columna según cómo viene. Al cliente no le llega nada.</p></div><div class="fil"></div></header><div class="board"></div></div>`;
+  drawBoard();
+}
+const filtra = t => { const f = S.bf, q = f.q.trim().toLowerCase(); return (!f.tag || t.tags.includes(f.tag)) && (!f.area || t.area === f.area) && (!f.who || (f.who === '0' ? !t.assignee_id : t.assignee_id === +f.who)) && (!q || `#${t.id} ${t.customer} ${t.company} ${t.subject} ${t.tags.join(' ')}`.toLowerCase().includes(q)); };
+function drawBoard() {
+  const f = S.bf, all = S.board.tickets, l = all.filter(filtra), fil = $('.fil'), sel = (k, n, o) => `<select data-bf="${k}" aria-label="${n}"><option value="">${n}</option>${opts(o, f[k])}</select>`;
+  if (!fil.contains(document.activeElement)) fil.innerHTML = `<div class="search">${ic('search', 16)}<input type="search" id="bq" value="${esc(f.q)}" aria-label="Buscar en el tablero" placeholder="Buscar"></div>${sel('tag', 'Etiquetas', Object.fromEntries([...new Set(all.flatMap(t => t.tags))].sort().map(x => [x, x])))}${sel('area', 'Tipo', AR)}${sel('who', 'Equipo', { ...Object.fromEntries(S.users.filter(u => u.active).map(u => [u.id, u.name])), '0': 'Sin asignar' })}`;
+  const pos = [...document.querySelectorAll('.col .cards')].map(x => x.scrollTop);
+  $('.board').innerHTML = Object.keys(ST).map(s => { const c = l.filter(t => t.status === s); return `<section class="col" data-s="${s}" aria-label="${ST[s]}"><h2><span class="st s-${s}">${ST[s]}</span><b>${c.length}</b></h2><p class="quiet">${COL[s]}</p><div class="cards">${c.map(card).join('') || '<p class="nada">Nada por acá</p>'}</div>${/resuelto|cerrado/.test(s) ? '<p class="quiet pie">De los últimos 30 días</p>' : ''}</section>`; }).join('');
+  document.querySelectorAll('.col .cards').forEach((x, i) => { x.scrollTop = pos[i] ?? 0; });
+}
+const card = t => `<article class="card ${t.channel}" draggable="true" data-id="${t.id}"><a href="#/t/${t.id}" draggable="false"><b>${esc(t.subject)}</b></a><span class="quiet">${esc(t.customer)}${t.company ? `, ${esc(t.company)}` : ''}</span>${t.tags.length ? `<div class="tgs">${t.tags.map(x => tag(x)).join('')}</div>` : ''}
+  <footer><span class="cc" title="${CH[t.channel]}">${ic(t.channel, 15)}</span><span>#${t.id}</span>${/alta|urgente/.test(t.priority) ? `<span class="pr-${t.priority}">${PR[t.priority]}</span>` : ''}<time>${ago(t.updated)}</time>${t.assignee ? `<span class="av" title="${esc(t.assignee)}">${ini(t.assignee)}</span>` : ''}</footer>
+  <select class="mv" data-mv="${t.id}" aria-label="Mover ${esc(t.subject)} a otro estado">${opts(ST, t.status)}</select></article>`;
+async function mover(id, status) {
+  const t = S.board.tickets.find(x => x.id === id); if (!t || t.status === status) return;
+  const antes = t.status; t.status = status; drawBoard();
+  try { await api('PATCH', `tickets/${id}`, { status }); toast(`Caso #${id} en ${ST[status]}`); } catch (e) { t.status = antes; if ($('.board')) drawBoard(); throw e; }
+}
+let drag = null;
+const colDe = e => drag && e.target.closest?.('.col');
+addEventListener('dragstart', e => { const c = e.target.closest?.('.card'); if (!c) return; drag = +c.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', `#${drag}`); setTimeout(() => c.classList.add('drag')); });
+addEventListener('dragend', () => { drag = null; document.querySelectorAll('.drag,.over').forEach(x => x.classList.remove('drag', 'over')); if (S.late) { S.late = false; live(); } });
+addEventListener('dragover', e => {
+  const c = colDe(e); document.querySelectorAll('.col.over').forEach(x => x !== c && x.classList.remove('over'));
+  if (c) { e.preventDefault(); c.classList.add('over'); }
+  else if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); if (!e.target.closest?.('.thread')) e.dataTransfer.dropEffect = 'none'; }
+});
+addEventListener('drop', e => {
+  const c = colDe(e); if (c) { e.preventDefault(); return safe(mover)(drag, c.dataset.s); }
+  if (e.dataTransfer?.files.length) { e.preventDefault(); if (e.target.closest?.('.thread')) safe(addFiles)(e.dataTransfer.files); }
+});
+addEventListener('paste', e => { if (e.target.id === 'body' && e.clipboardData.files.length) { e.preventDefault(); safe(addFiles)(e.clipboardData.files); } });
 
 // ---------- Ficha del cliente ----------
 function drawPanel(el, c) {
@@ -232,6 +298,9 @@ const A = {
   },
   porWa() { afuera('WhatsApp', x => `https://wa.me/${S.open.ticket.phone}?${new URLSearchParams({ text: x })}`); },
   porMail() { const t = S.open.ticket; afuera('Gmail', x => `https://mail.google.com/mail/?${new URLSearchParams({ ...(S.casilla && { authuser: S.casilla }), view: 'cm', fs: 1, to: t.email, su: `Tu consulta en Klab Soft [#${t.id}]`, body: x })}`); },
+  clip() { $('#fl').click(); }, unfile(b) { S.files[S.open.ticket.id].splice(+b.dataset.i, 1); drawFiles(); },
+  tagging() { S.tagging = !S.tagging; drawThread(); if (S.tagging && isDesk()) $('#nt').focus(); },
+  addtag: b => ponTags([...S.open.ticket.tags, b.dataset.t]), untag: b => ponTags(S.open.ticket.tags.filter(x => x !== b.dataset.t)),
   reply() { S.note = false; drawComp(); $('#body').focus(); }, note() { S.note = true; drawComp(); $('#body').focus(); },
   async one() { S.all = false; drawThread(); }, async all() { S.all = true; await openTicket(S.open.ticket.id); },
   mails() { S.all = 'mails'; const f = $('.thread .flow'); if (f) f.dataset.k = ''; drawThread(); },
@@ -250,7 +319,9 @@ const A = {
   async logout() { await api('POST', 'logout', {}); location.hash = ''; location.reload(); },
   async sim() { const r = await api('POST', 'demo', {}); location.hash = `#/t/${r.ticketId}`; toast('Entró un mensaje de Instagram'); },
 };
+const ponTags = async tags => { await api('PATCH', `tickets/${S.open.ticket.id}`, { tags }); S.tags = await api('GET', 'tags'); await again(); };
 const F = {
+  async tag(d) { if (!d.tag.trim()) return; $('#nt').value = ''; await ponTags([...S.open.ticket.tags, d.tag]); $('#nt')?.focus(); },
   doc: d => saveDoc(d.doc, false),
   async auto(d) { await api('PATCH', 'auto', { ...d, on: d.on === 'on' }); toast('Cambios guardados'); },
   async cust(d) {
@@ -278,10 +349,10 @@ function afuera(por, url) {
   toast('Cuando lo mandes, tocá Guardar nota para que quede en el caso');
 }
 async function sendReply() {
-  const id = S.open.ticket.id, body = $('#body').value, btn = $('.comp .btn.main'), note = S.note;
-  if (!body.trim()) return $('#body').focus(); if (btn.disabled) return;
+  const id = S.open.ticket.id, body = $('#body').value, btn = $('.comp .btn.main'), note = S.note, files = S.files[id] ?? [];
+  if (!body.trim() && !files.length) return $('#body').focus(); if (btn.disabled) return;
   btn.disabled = true; btn.textContent = note ? 'Guardando…' : 'Enviando…';
-  try { await api('POST', `tickets/${id}/reply`, { body, note, status: $('#next').value || undefined }); delete S.drafts[id]; if (S.open?.ticket.id === id) { $('#body').value = ''; $('#next').value = ''; S.note = false; } toast(note ? 'Nota guardada' : 'Mensaje enviado'); }
+  try { await api('POST', `tickets/${id}/reply`, { body, note, status: $('#next').value || undefined, ...(files.length && { files: files.map(f => ({ name: f.name, data: f.url.split(',')[1] })) }) }); delete S.drafts[id]; delete S.files[id]; if (S.open?.ticket.id === id) { $('#body').value = ''; $('#next').value = ''; S.note = false; $('.thread .flow').dataset.k = ''; } toast(note ? 'Nota guardada' : 'Mensaje enviado'); }
   finally { if (S.open?.ticket.id === id && $('.comp')) await again(); }
 }
 addEventListener('click', e => {
@@ -292,10 +363,14 @@ addEventListener('click', e => {
 addEventListener('submit', e => { e.preventDefault(); if (e.target.matches('.comp')) return safe(sendReply)(); const f = e.target.dataset.f, b = $('.btn', e.target); if (!F[f]) return; b && (b.disabled = true); safe(F[f])(Object.fromEntries(new FormData(e.target))).finally(() => b && (b.disabled = false)); });
 addEventListener('change', e => {
   if (e.target.matches('.mview')) location.hash = `#/v/${e.target.value}`;
+  if (e.target.id === 'fl') { const l = [...e.target.files]; e.target.value = ''; return safe(addFiles)(l); }
+  if (e.target.dataset.mv) return safe(mover)(+e.target.dataset.mv, e.target.value);
+  if (e.target.dataset.bf) { S.bf[e.target.dataset.bf] = e.target.value.trim(); return drawBoard(); }
   const p = e.target.dataset.p; if (p) safe(async () => { try { await api('PATCH', `tickets/${S.open.ticket.id}`, { [p]: p === 'assignee_id' ? (e.target.value ? +e.target.value : null) : e.target.value }); } finally { await again(); } })();
 });
 let qt; addEventListener('input', e => {
   if (e.target.id === 'body') S.drafts[S.open.ticket.id] = e.target.value;
+  if (e.target.id === 'bq') { S.bf.q = e.target.value; drawBoard(); }
   if (e.target.id === 'q') { S.q = e.target.value; clearTimeout(qt); qt = setTimeout(safe(async () => { await loadList(); drawList(); }), 180); }
 });
 addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.id === 'body') { e.preventDefault(); safe(sendReply)(); } if (e.key === 'Escape') $('.desk')?.classList.remove('info'); });
@@ -303,6 +378,7 @@ addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.meta
 const route = safe(async () => {
   const [, a, b] = location.hash.split('/');
   if (a === 't' && +b) return ticketsPage(+b);
+  if (a === 'estados') return estadosPage();
   if (a === 'clientes') return clientesPage(+b || null);
   if (a === 'canales') return canalesPage();
   if (a === 'automatico') return autoPage();
@@ -310,7 +386,7 @@ const route = safe(async () => {
   if (VIEWS[b]) S.view = b;
   return ticketsPage(null);
 });
-let lt; const live = () => { clearTimeout(lt); lt = setTimeout(safe(async () => { if (S.section !== 'tickets' || !$('.desk')) return; await loadList(); shell('tickets'); if (S.open) await openTicket(S.open.ticket.id); else drawList(); }), 150); };
+let lt; const live = () => { clearTimeout(lt); lt = setTimeout(safe(async () => { if (S.section === 'estados' && $('.board')) { if (drag) { S.late = true; return; } return estadosPage(); } if (S.section !== 'tickets' || !$('.desk')) return; await loadList(); shell('tickets'); if (S.open) await openTicket(S.open.ticket.id); else drawList(); }), 150); };
 (async () => {
   try {
     const m = await api('GET', 'me'); S.demo = m.demo; S.casilla = m.casilla;

@@ -122,7 +122,7 @@ async function api(req, res, url) {
     if (m === 'OPTIONS') return send(res, 200, {}, { 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'content-type,x-klab', 'Access-Control-Max-Age': '86400' });
   }
   if (m !== 'GET' && req.headers['x-klab'] !== '1') throw new AppError('Pedido inválido', 403);
-  const body = async () => { try { return JSON.parse((await rawBody(req)).toString() || '{}') ?? {}; } catch (e) { throw e instanceof AppError ? e : new AppError('Datos inválidos'); } };
+  const body = async max => { try { return JSON.parse((await rawBody(req, max)).toString() || '{}') ?? {}; } catch (e) { throw e instanceof AppError ? e : new AppError('Datos inválidos'); } };
   const is = (...r) => r.length === p.length + 1 && r[0] === m && r.slice(1).every((x, i) => x === ':id' ? /^\d+$/.test(p[i]) : x === p[i]);
   if (is('POST', 'consulta')) {
     const b = await body(); frenar(req);
@@ -160,7 +160,8 @@ async function api(req, res, url) {
   if (is('GET', 'tickets', ':id')) return send(res, 200, core.detail(id));
   if (is('PATCH', 'tickets', ':id')) { core.update(id, user, await body()); return send(res, 200, { ok: true }); }
   if (is('DELETE', 'tickets', ':id')) { if (!user.admin) throw new AppError('Solo un administrador puede borrar para siempre', 403); core.purge(id); return send(res, 200, { ok: true }); }
-  if (is('POST', 'tickets', ':id', 'reply')) return send(res, 200, await core.reply(id, user, await body()));
+  if (is('POST', 'tickets', ':id', 'reply')) return send(res, 200, await core.reply(id, user, await body(21.5e6)));
+  if (is('GET', 'tags')) return send(res, 200, core.tags());
   if (is('GET', 'customers')) return send(res, 200, core.customers(q.get('q')));
   if (is('GET', 'customers', ':id')) return send(res, 200, core.customerDetail(id));
   if (is('GET', 'customers', ':id', 'timeline')) return send(res, 200, core.timeline(id));

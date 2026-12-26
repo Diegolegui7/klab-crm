@@ -212,6 +212,31 @@ test('mail: un contacto registrado escribe de cero y abre otro caso en su ficha'
   assert.equal(new Set([r.caso, m.ticketId, m2.ticketId]).size, 3); assert.equal(core.customers('').length, 1);
   assert.equal(core.detail(m.ticketId).customer.id, core.detail(r.caso).customer.id); assert.equal(core.detail(m.ticketId).ticket.subject, 'Otra consulta');
 });
+test('adjuntos: solo imágenes y PDF, salen con el mail y quedan en el caso', async () => {
+  const db = openDb(':memory:'), sent = [], disco = new Map(); db.run("INSERT INTO users(name,email,pass) VALUES('Ana','a@a.a','x')");
+  const con = { ready: () => true, send: async m => { sent.push(m); return 'o' + sent.length; } }, u = db.get('SELECT * FROM users');
+  const core = createCore(db, { connectors: { mail: con, instagram: con }, guardar: (id, f) => disco.set(id, f) }), b = s => Buffer.from(s, 'latin1').toString('base64');
+  const t = core.inbound({ channel: 'mail', externalId: 'a@x.example', handle: 'a@x.example', body: 'hola', extId: 'z1' }).ticketId, ig = core.inbound({ channel: 'instagram', externalId: 'g', handle: 'g', body: 'hola', extId: 'z2' }).ticketId;
+  const pdf = { name: 'presu', data: b('%PDF-1.7 x') }, png = { name: '../a.png', data: b('\x89PNG\r\n..') };
+  await core.reply(t, u, { body: '', files: [pdf, png] });
+  assert.deepEqual(sent.at(-1).files.map(f => [f.name, f.mime]), [['presu.pdf', 'application/pdf'], ['..a.png', 'image/png']]);
+  assert.deepEqual(core.detail(t).messages.at(-1).files.map(f => f.name), ['presu.pdf', '..a.png']); assert.equal(disco.size, 2);
+  const n = sent.length;
+  await assert.rejects(core.reply(t, u, { body: 'x', files: [{ name: 'foto.png', data: b('MZ<script>') }] }), /no es una imagen/);
+  await assert.rejects(core.reply(t, u, { body: 'x', files: [{ name: 'g.pdf', data: b('%PDF-' + 'x'.repeat(15 * 1048576)) }] }), /15 MB/);
+  await assert.rejects(core.reply(ig, u, { body: 'x', files: [pdf] }), /solo por mail/); assert.equal(sent.length, n);
+  await core.reply(ig, u, { body: '', note: true, files: [pdf] }); assert.equal(core.detail(ig).messages.at(-1).files.length, 1);
+});
+test('etiquetas y tablero por estado', async () => {
+  const { core, msg, u, clock } = setup(), r = core.form(F({ de: 'web', consulta: 'Sitio web: quiero uno' })); await r.aviso;
+  assert.deepEqual(core.detail(r.caso).ticket.tags, ['Sitio web']);
+  core.update(r.caso, u, { tags: ['sitio WEB', ' Urgente  ya ', 'urgente ya', ''] }); assert.deepEqual(core.detail(r.caso).ticket.tags, ['Sitio web', 'Urgente ya']);
+  assert.ok(core.tags().includes('Urgente ya')); assert.throws(() => core.update(r.caso, u, { tags: 'x' })); assert.throws(() => core.update(r.caso, u, { tags: [...'123456789'] }));
+  const m = msg('mail', 'otra@x.example', 'hola').ticketId, ver = () => core.list({ view: 'tablero' }).map(t => t.id).sort();
+  core.update(m, u, { status: 'cerrado' }); assert.deepEqual(ver(), [r.caso, m].sort());
+  clock.t += 31 * 864e5; assert.deepEqual(ver(), [r.caso]);
+  assert.equal(core.rows().find(x => x.id === r.caso).tags, 'Sitio web, Urgente ya');
+});
 test('número de caso al azar: no se repite y el hilo sigue en el caso más nuevo', () => {
   const db = openDb(':memory:'), c = { t: 1e12 }, ns = [90000, 90000, 30000, 30000, 50000], core = createCore(db, { now: () => c.t, azar: () => ns.shift() });
   const m = (body, extId) => { c.t += 1000; return core.inbound({ channel: 'instagram', externalId: 'x', body, extId }).ticketId; };

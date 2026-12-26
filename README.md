@@ -31,6 +31,8 @@ De la casilla entran las respuestas a casos que ya existen y los mails nuevos de
 
 En la cuenta de Google activá la verificación en dos pasos, creá una contraseña de aplicación y cargala en `MAIL_PASS`. En Workspace, el administrador puede tenerlas deshabilitadas.
 
+Al responder por mail se pueden adjuntar imágenes y PDF, hasta 10 archivos y 15 MB por mensaje.
+
 ### Instagram
 Hace falta una cuenta profesional, una app en Meta for Developers con `instagram_business_basic` e `instagram_business_manage_messages`, y el CRM publicado con https. Webhook: `/webhook/instagram`, campo `messages`. Para recibir mensajes reales la app tiene que estar publicada. Instagram permite responder hasta 24 horas después del último mensaje del cliente.
 
