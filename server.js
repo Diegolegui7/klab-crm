@@ -46,7 +46,7 @@ let n = 0;
 const fake = d => ({ state: { status: 'conectado', detail: d + ' (simulado)', last: Date.now() }, ready: () => true, notice: async () => {}, send: async () => `demo-out-${Date.now()}-${n++}` });
 const connectors = DEMO ? { mail: fake('comercial@klabsoftware.com'), instagram: fake('@klab.soft'), whatsapp: fake('WhatsApp') } : { mail, instagram: meta.ig, whatsapp: meta.wa };
 const clock = { off: 0 };
-const core = createCore(db, { filesDir, ownCuit: env.CUIT_PROPIO, connectors, notify, now: () => Date.now() - clock.off });
+const core = createCore(db, { filesDir, ownCuit: env.CUIT_PROPIO, connectors, notify, now: () => Date.now() - clock.off, azar: DEMO ? null : () => crypto.randomInt(20000, 100000) });
 let demoUser;
 if (DEMO) {
   for (const [name, admin] of [['Diego', 1], ['Mateo', 0], ['Fede', 0]]) db.run('INSERT INTO users(name,email,pass,admin) VALUES(?,?,?,?)', name, `${name.toLowerCase()}@demo.example`, 'x', admin);

@@ -195,3 +195,10 @@ test('mail: de la casilla solo entra lo que sigue un caso', async () => {
   assert.equal(msg('mail', f, 'gracias', { subject: `Re: aviso [#${r.caso}]` }).ticketId, r.caso); assert.equal(core.list({}).length, 1);
   core.update(r.caso, u, { deleted: true }); assert.equal(es(`Re: aviso [#${r.caso}]`, f), false);
 });
+test('número de caso al azar: no se repite y el hilo sigue en el caso más nuevo', () => {
+  const db = openDb(':memory:'), c = { t: 1e12 }, ns = [90000, 90000, 30000, 30000, 50000], core = createCore(db, { now: () => c.t, azar: () => ns.shift() });
+  const m = (body, extId) => { c.t += 1000; return core.inbound({ channel: 'instagram', externalId: 'x', body, extId }).ticketId; };
+  assert.equal(m('hola', 'a'), 90000); db.run("UPDATE tickets SET status='cerrado'");
+  assert.equal(m('otra vez', 'b'), 30000); assert.equal(m('sigo', 'c'), 30000);
+  assert.deepEqual(core.rows().map(r => r.id), [30000, 90000]);
+});
