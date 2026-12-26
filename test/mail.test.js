@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { esDelCliente, ajenas } from '../lib/mail.js';
+import { esDelCliente, ajenas, abreCaso } from '../lib/mail.js';
 import { openDb } from '../lib/db.js';
 import { createCore } from '../lib/core.js';
 
@@ -23,4 +23,10 @@ test('historial: usa el mail del caso, no uno cargado a mano en la ficha', () =>
   assert.deepEqual(core.correos(t.customer_id), ['ana@x.com']);
   core.editCustomer(t.customer_id, { name: 'Ana', email: 'otra@y.com' });
   assert.deepEqual(core.correos(t.customer_id), ['ana@x.com']);
+});
+test('mail nuevo: abre caso la persona misma, no un aviso que la nombra ni el equipo', () => {
+  const e = (from, reply) => ({ from: [{ address: from }], replyTo: reply ? [{ address: reply }] : undefined }), k = 'comercial@klab.com';
+  assert.equal(abreCaso(e('Ana@x.com', 'ana@x.com'), k), true); assert.equal(abreCaso(e('ana@x.com'), k), true);
+  assert.equal(abreCaso(e('avisos@formularios.example', 'ana@x.com'), k), false);
+  assert.equal(abreCaso(e('fede@klab.com'), k), false); assert.equal(abreCaso({}, k), false); assert.equal(abreCaso(undefined, k), false);
 });
