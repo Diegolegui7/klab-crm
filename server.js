@@ -8,7 +8,8 @@ import { openDb } from './lib/db.js';
 import { createCore, AppError } from './lib/core.js';
 import { createMail } from './lib/mail.js';
 import { createMeta } from './lib/meta.js';
-import { seed } from './lib/seed.js';
+import { seed, simulate } from './lib/seed.js';
+import { toXlsx } from './lib/excel.js';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url)), DEMO = process.argv.includes('--demo');
 const envFile = path.join(DIR, '.env');
@@ -26,18 +27,22 @@ const verify = async (p, h) => { const [s, k] = h.split(':'); return crypto.timi
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 
 const clients = new Set();
-const notify = e => { for (const r of clients) r.write(`data: ${JSON.stringify(e)}\n\n`); };
+// Excel de seguimiento: se reescribe solo con cada cambio. Si está abierto, reintenta.
+const excelFile = env.EXCEL_RUTA || path.join(DATA, 'Seguimiento de clientes.xlsx');
+let excelTimer;
+const excelSoon = (ms = 3000) => { clearTimeout(excelTimer); excelTimer = setTimeout(() => { try { fs.writeFileSync(excelFile, toXlsx(core.rows())); } catch (e) { if (!/EBUSY|EPERM|EACCES/.test(e.code)) log('excel: ' + e.message); excelSoon(30000); } }, ms); };
+const notify = e => { if (!DEMO) excelSoon(); for (const r of clients) r.write(`data: ${JSON.stringify(e)}\n\n`); };
 const mail = createMail(env, kv, log), meta = createMeta(env, kv, log);
 let n = 0;
 const fake = d => ({ state: { status: 'conectado', detail: d + ' (simulado)', last: Date.now() }, ready: () => true, send: async () => `demo-out-${Date.now()}-${n++}` });
-const connectors = DEMO ? { mail: fake('comercial@klabsoftware.com'), instagram: fake('@klabsoftware'), whatsapp: fake('WhatsApp') } : { mail, instagram: meta.ig, whatsapp: meta.wa };
+const connectors = DEMO ? { mail: fake('comercial@klabsoftware.com'), instagram: fake('@klab.soft'), whatsapp: fake('WhatsApp') } : { mail, instagram: meta.ig, whatsapp: meta.wa };
 const clock = { off: 0 };
 const core = createCore(db, { filesDir, ownCuit: env.CUIT_PROPIO, connectors, notify, now: () => Date.now() - clock.off });
 let demoUser;
 if (DEMO) {
   for (const [name, admin] of [['Diego', 1], ['Mateo', 0], ['Fede', 0]]) db.run('INSERT INTO users(name,email,pass,admin) VALUES(?,?,?,?)', name, `${name.toLowerCase()}@demo.example`, 'x', admin);
   const u = db.all('SELECT * FROM users'); demoUser = u[0]; seed(core, u, clock);
-} else { mail.start(core); meta.start(core); }
+} else { mail.start(core); meta.start(core); excelSoon(); }
 const setupCode = !DEMO && !db.get('SELECT 1 FROM users') ? crypto.randomBytes(12).toString('hex') : null;
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp' };
@@ -100,12 +105,16 @@ async function api(req, res, url) {
   if (is('GET', 'tickets')) return send(res, 200, { tickets: core.list({ view: q.get('view') ?? undefined, channel: q.get('channel'), q: q.get('q'), me: user.id }), counts: core.counts(user.id) });
   if (is('GET', 'tickets', ':id')) return send(res, 200, core.detail(id));
   if (is('PATCH', 'tickets', ':id')) { core.update(id, user, await body()); return send(res, 200, { ok: true }); }
+  if (is('DELETE', 'tickets', ':id')) { if (!user.admin) throw new AppError('Solo un administrador puede borrar para siempre', 403); core.purge(id); return send(res, 200, { ok: true }); }
   if (is('POST', 'tickets', ':id', 'reply')) return send(res, 200, await core.reply(id, user, await body()));
   if (is('GET', 'customers')) return send(res, 200, core.customers(q.get('q')));
   if (is('GET', 'customers', ':id')) return send(res, 200, core.customerDetail(id));
   if (is('GET', 'customers', ':id', 'timeline')) return send(res, 200, core.timeline(id));
   if (is('PATCH', 'customers', ':id')) { core.editCustomer(id, await body()); return send(res, 200, { ok: true }); }
-  if (is('POST', 'customers', ':id', 'cuit')) { const b = await body(); return send(res, 200, core.setCuit(id, b.cuit, user, b.confirm === true)); }
+  if (is('POST', 'customers', ':id', 'doc')) { const b = await body(); return send(res, 200, core.setDoc(id, b.doc, user, b.confirm === true)); }
+  if (is('GET', 'auto')) return send(res, 200, core.auto());
+  if (is('PATCH', 'auto')) { if (!user.admin) throw new AppError('Solo un administrador puede cambiar esto', 403); return send(res, 200, core.setAuto(await body())); }
+  if (is('GET', 'excel')) { const x = toXlsx(core.rows()); res.writeHead(200, { ...SEC, 'Cache-Control': 'no-store', 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': 'attachment; filename="Seguimiento de clientes.xlsx"' }); return res.end(x); }
   if (is('POST', 'identities', ':id', 'unlink')) return send(res, 200, core.unlink(id, user));
   if (is('POST', 'identities', ':id', 'dismiss')) { core.dismissHit(id, String((await body()).cuit)); return send(res, 200, { ok: true }); }
   if (is('GET', 'users')) return send(res, 200, db.all('SELECT id,name,email,admin,active FROM users ORDER BY name'));
@@ -125,10 +134,7 @@ async function api(req, res, url) {
     res.writeHead(200, { ...SEC, 'Content-Type': img ? f.mime : 'application/octet-stream', 'Content-Length': f.size, 'Cache-Control': 'private, max-age=3600', 'Content-Disposition': `${img ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(f.name).replace(/['()*]/g, c => '%' + c.charCodeAt(0).toString(16))}` });
     return fs.createReadStream(file).pipe(res);
   }
-  if (DEMO && is('POST', 'demo')) {
-    core.inbound({ channel: 'instagram', externalId: 'demo-ig-2', handle: '@pastas.nonna.demo', display: 'Pastas de la Nonna', body: 'Ah, y otra cosa: ¿pueden venir un sábado a filmar?', extId: `demo-live-${n++}` });
-    return send(res, 200, { ok: true });
-  }
+  if (DEMO && is('POST', 'demo')) return send(res, 200, simulate(core));
   throw new AppError('No existe', 404);
 }
 

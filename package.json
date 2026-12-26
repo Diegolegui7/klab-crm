@@ -13,6 +13,7 @@
     "demo:web": "node demo/build.js"
   },
   "dependencies": {
+    "fflate": "^0.8.4",
     "imapflow": "^2.15.2",
     "mailparser": "^3.15.14",
     "nodemailer": "^11.4.0"

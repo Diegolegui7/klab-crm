@@ -28,31 +28,61 @@ test('CUIT: valida dígito y encuentra solo en texto nuevo', () => {
   assert.deepEqual(findCuits('tel 5491122334455667'), []);
 });
 test('no duplica mensajes repetidos y agrupa el chat en un ticket', () => {
-  const { core, msg } = setup();
+  const { core, msg } = setup(); core.setAuto({ on: false });
   const a = msg('instagram', 'fede', 'hola', { extId: 'x' });
   assert.equal(msg('instagram', 'fede', 'hola', { extId: 'x' }), null);
   assert.equal(msg('instagram', 'fede', 'otra').ticketId, a.ticketId);
   assert.equal(core.detail(a.ticketId).messages.length, 2);
 });
-test('mismo CUIT vincula canales, y se puede deshacer', () => {
+test('mandar el CUIT vincula solo, y se puede deshacer', () => {
   const { core, msg, u, db } = setup();
-  const a = core.detail(msg('instagram', 'fede', 'hola').ticketId), b = core.detail(msg('whatsapp', '549', `cuit ${C}`).ticketId);
-  assert.equal(b.customer.hits[0].cuit, C);
-  core.setCuit(a.customer.id, C, u);
-  assert.throws(() => core.setCuit(b.customer.id, C, u), e => e.code === 409 && e.extra.conflict.id === a.customer.id);
-  assert.equal(core.setCuit(b.customer.id, C, u, true).customerId, a.customer.id);
-  const c = core.customerDetail(a.customer.id);
-  assert.equal(c.identities.length, 2); assert.equal(c.tickets.length, 2); assert.equal(c.hits.length, 0);
-  assert.equal(msg('whatsapp', '549', 'sigo').ticketId, b.ticket.id);
+  const a = core.detail(msg('mail', 'fede', 'hola').ticketId); core.setDoc(a.customer.id, C, u);
+  const t = msg('whatsapp', '549', `cuit ${C}`).ticketId, b = core.detail(t);
+  assert.equal(b.customer.id, a.customer.id); assert.equal(b.customer.identities.length, 2); assert.equal(b.customer.tickets.length, 2);
+  assert.equal(msg('whatsapp', '549', 'sigo').ticketId, t);
   const n = core.unlink(b.ticket.identity.id, u).customerId;
-  assert.equal(core.customerDetail(n).tickets[0].id, b.ticket.id);
-  assert.equal(db.get('SELECT COUNT(*) n FROM messages').n, 3);
+  assert.equal(core.customerDetail(n).tickets[0].id, t); assert.equal(db.get('SELECT COUNT(*) n FROM messages').n, 3);
+});
+test('vincula por DNI, también con el CUIT personal que lo contiene', () => {
+  const { core, msg } = setup(), P = fakeCuit('27', 30111222), D = P.slice(2, 10);
+  const a = core.detail(msg('mail', 'pau', `CUIT ${P}`).ticketId).customer; assert.equal(a.dni, D);
+  const b = core.detail(msg('instagram', 'pau2', `mi dni es ${D.replace(/(..)(...)(...)/, '$1.$2.$3')}`).ticketId).customer;
+  assert.equal(b.id, a.id);
+  assert.equal(core.detail(msg('mail', 'otro', 'llamame al 30111222').ticketId).customer.dni, null);
+});
+test('documento en conflicto o ambiguo: no toca nada y lo deja a una persona', () => {
+  const { core, msg, u } = setup(), C2 = fakeCuit('30', 70);
+  const t = msg('mail', 'a', `cuit ${C}`).ticketId; msg('mail', 'a', `cuit ${C2}`, { subject: `[#${t}]` });
+  const d = core.detail(t).customer; assert.equal(d.cuit, C); assert.equal(d.hits.length, 1);
+  assert.equal(core.detail(msg('mail', 'b', `${C} y ${C2}`).ticketId).customer.cuit, null);
+  const e = core.detail(msg('mail', 'z', 'x').ticketId).customer.id;
+  assert.throws(() => core.setDoc(e, C, u), x => x.code === 409 && !!x.extra.conflict);
+});
+test('menú: una sola vez, clasifica, pide documento y agradece', async () => {
+  const { core, msg, sent } = setup();
+  const m = async (w, b) => { const r = msg('instagram', w, b); await r.auto; return r.ticketId; };
+  const t = await m('f', 'hola'); assert.match(sent[0].body, /1\. .*\n2\. /);
+  await m('f', 'estan?'); assert.equal(sent.length, 1); assert.equal(core.detail(t).ticket.area, 'sin');
+  await m('f', '2'); assert.equal(core.detail(t).ticket.area, 'soporte'); assert.match(sent[1].body, /CUIT.*DNI/);
+  await m('f', '30.111.222'); assert.equal(core.detail(t).customer.dni, '30111222'); assert.match(sent[2].body, /Gracias/);
+  await m('f', '1'); assert.equal(sent.length, 3);
+  const v = await m('g', 'buenas'); await m('g', '1'); assert.equal(core.detail(v).ticket.area, 'ventas');
+  core.setAuto({ on: false }); await m('h', 'hola'); assert.equal(sent.length, 5);
+  assert.equal(msg('mail', 'q', 'hola').say, null);
+});
+test('eliminar, restaurar y borrar para siempre', () => {
+  const { core, msg, u, db } = setup(), t = msg('mail', 'a', 'x').ticketId;
+  assert.throws(() => core.purge(t), /Primero/);
+  core.update(t, u, { deleted: true }); assert.equal(core.list({ q: 'x' }).length, 0); assert.equal(core.list({ view: 'papelera' }).length, 1); assert.equal(core.rows().length, 0);
+  assert.notEqual(msg('mail', 'a', 'y', { subject: `[#${t}]` }).ticketId, t);
+  core.update(t, u, { deleted: false }); assert.equal(core.rows().length, 2);
+  core.update(t, u, { deleted: true }); core.purge(t); assert.equal(db.get('SELECT COUNT(*) n FROM messages').n, 1);
 });
 test('no une fichas con CUIT distintos', () => {
   const { core, msg, u } = setup();
   const a = core.detail(msg('mail', 'a', '1').ticketId).customer.id, b = core.detail(msg('mail', 'b', '2').ticketId).customer.id;
-  core.setCuit(a, C, u); core.setCuit(b, fakeCuit('27', 5), u);
-  assert.throws(() => core.setCuit(b, C, u, true), /otro CUIT/);
+  core.setDoc(a, C, u); core.setDoc(b, fakeCuit('27', 5), u);
+  assert.throws(() => core.setDoc(b, C, u, true), /CUIT distintos|choca|ya es/);
 });
 test('mail: sigue el hilo y no deja entrar al ticket de otro con [#n]', () => {
   const { msg } = setup();
@@ -71,7 +101,7 @@ test('resuelto se reabre; cerrado abre uno nuevo; queda en el historial', () => 
   assert.notEqual(msg('instagram', 'f', 'z').ticketId, a);
 });
 test('responder: envía, asigna, respeta 24 h y registra errores', async () => {
-  const { core, msg, u, clock, sent } = setup();
+  const { core, msg, u, clock, sent } = setup(); core.setAuto({ on: false });
   const a = msg('instagram', 'f', 'x').ticketId;
   await core.reply(a, u, { body: 'hola', status: 'pendiente' });
   assert.equal(sent[0].to, 'f');
@@ -86,13 +116,13 @@ test('responder: envía, asigna, respeta 24 h y registra errores', async () => {
 });
 test('eco que llega antes que la respuesta de Meta no duplica', async () => {
   let core; const s = setup({ instagram: { ready: () => true, send: async () => { core.outboundEcho({ channel: 'instagram', externalId: 'f', body: 'hola', extId: 'mid9' }); return 'mid9'; } } });
-  core = s.core; const t = s.msg('instagram', 'f', 'x').ticketId;
+  core = s.core; core.setAuto({ on: false }); const t = s.msg('instagram', 'f', 'x').ticketId;
   await core.reply(t, s.u, { body: 'hola' });
   assert.equal(core.detail(t).messages.length, 2);
 });
 test('buscador y firma del webhook', () => {
   const { core, msg, u } = setup();
-  const t = msg('mail', 'juan@x', 'tengo 100% de dudas').ticketId; core.setCuit(core.detail(t).customer.id, C, u);
+  const t = msg('mail', 'juan@x', 'tengo 100% de dudas').ticketId; core.setDoc(core.detail(t).customer.id, C, u);
   for (const q of [C, 'juan', '100%', `#${t}`]) assert.equal(core.list({ view: 'todos', q }).length, 1, q);
   assert.equal(core.list({ view: 'todos', q: 'zzz' }).length, 0);
   const raw = Buffer.from('{}'), sig = 'sha256=' + crypto.createHmac('sha256', 's').update(raw).digest('hex');
