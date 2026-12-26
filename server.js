@@ -34,7 +34,7 @@ const excelSoon = (ms = 3000) => { clearTimeout(excelTimer); excelTimer = setTim
 const notify = e => { if (!DEMO) excelSoon(); for (const r of clients) r.write(`data: ${JSON.stringify(e)}\n\n`); };
 const mail = createMail(env, kv, log), meta = createMeta(env, kv, log);
 let n = 0;
-const fake = d => ({ state: { status: 'conectado', detail: d + ' (simulado)', last: Date.now() }, ready: () => true, send: async () => `demo-out-${Date.now()}-${n++}` });
+const fake = d => ({ state: { status: 'conectado', detail: d + ' (simulado)', last: Date.now() }, ready: () => true, notice: async () => {}, send: async () => `demo-out-${Date.now()}-${n++}` });
 const connectors = DEMO ? { mail: fake('comercial@klabsoftware.com'), instagram: fake('@klab.soft'), whatsapp: fake('WhatsApp') } : { mail, instagram: meta.ig, whatsapp: meta.wa };
 const clock = { off: 0 };
 const core = createCore(db, { filesDir, ownCuit: env.CUIT_PROPIO, connectors, notify, now: () => Date.now() - clock.off });

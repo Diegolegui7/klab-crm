@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { openDb } from '../lib/db.js';
-import { createCore } from '../lib/core.js';
+import { createCore, normTel } from '../lib/core.js';
 import { normCuit, findCuits } from '../lib/cuit.js';
 import { fakeCuit } from '../lib/seed.js';
 import { validSignature } from '../lib/meta.js';
@@ -66,12 +66,12 @@ test('menú: una sola vez, clasifica, pide documento y agradece', async () => {
   await m('f', '2'); assert.equal(core.detail(t).ticket.area, 'soporte'); assert.match(sent[1].body, /CUIT.*DNI/);
   await m('f', '30.111.222'); assert.equal(core.detail(t).customer.dni, '30111222'); assert.match(sent[2].body, /contanos/);
   await m('f', 'gracias'); assert.equal(sent.length, 3);
-  await m('f', 'No anda el mail'); assert.match(sent[3].body, /registramos/); assert.equal(core.detail(t).ticket.subject, 'No anda el mail'); assert.equal(core.rows()[0].consulta, 'No anda el mail');
+  await m('f', 'No anda el mail'); assert.match(sent[3].body, /registramos/); assert.equal(core.detail(t).ticket.avisado, null); assert.equal(core.detail(t).ticket.subject, 'No anda el mail'); assert.equal(core.rows()[0].consulta, 'No anda el mail');
   await m('f', '1'); assert.equal(sent.length, 4);
-  const v = await m('g', 'buenas'); await m('g', '1'); assert.equal(core.detail(v).ticket.area, 'ventas'); assert.match(sent[5].body, /CUIT o DNI/);
+  const v = await m('g', 'buenas'); await m('g', '1'); assert.equal(core.detail(v).ticket.area, 'ventas'); assert.match(sent[5].body, /Mail:/);
   await m('g', 'Quiero una web'); assert.match(sent[6].body, /falta/); await m('g', 'después te lo paso'); assert.equal(sent.length, 7);
   await m('g', 'dni 30.222.333'); assert.match(sent[7].body, /registramos/); assert.match(core.rows()[0].consulta, /Quiero una web/);
-  const z = await m('z', 'hola'); await m('z', '1\nNombre: Ana Paz\nEmpresa: Sur SA\nCUIT o DNI: 30.333.444\nQué necesitás: una app'); assert.equal(sent.length, 10); assert.match(sent[9].body, /registramos/);
+  const z = await m('z', 'hola'); await m('z', '1\nNombre: Ana Paz\nEmpresa: Sur SA\nCUIT/CUIL:\nDNI: 30.333.444\nMail:\nTeléfono:\nProblema o consulta: una app'); assert.equal(sent.length, 10); assert.match(sent[9].body, /mail o un tel/);
   const d = core.detail(z); assert.deepEqual([d.customer.name, d.customer.company, d.customer.dni, d.ticket.subject], ['Ana Paz', 'Sur SA', '30333444', 'una app']);
   core.setAuto({ on: false }); await m('h', 'hola'); assert.equal(sent.length, 10);
   assert.equal(msg('mail', 'q', 'hola').say, null);
@@ -133,4 +133,27 @@ test('buscador y firma del webhook', () => {
   assert.equal(core.list({ view: 'todos', q: 'zzz' }).length, 0);
   const raw = Buffer.from('{}'), sig = 'sha256=' + crypto.createHmac('sha256', 's').update(raw).digest('hex');
   assert.ok(validSignature(raw, sig, 's')); assert.ok(!validSignature(raw, sig, 'otro')); assert.ok(!validSignature(raw, sig, ''));
+});
+
+test('plantilla completa: guarda contacto, une por CUIT con DNI y avisa una vez por mail y WhatsApp', async () => {
+  const av = [], con = k => ({ ready: () => true, send: async () => null, notice: async m => { av.push([k, m.to, m.body]); } });
+  const { core, msg, u } = setup({ mail: con('mail'), whatsapp: con('wa') });
+  const go = async (w, ...b) => { let r; for (const x of b) { r = msg('instagram', w, x); await r.auto; } return core.detail(r.ticketId); };
+  const T = (c, d, m, p) => `Nombre: Ana\nEmpresa: Sur\nCUIT/CUIL: ${c}\nDNI: ${d}\nMail: ${m}\nTeléfono: ${p}\nProblema o consulta: no llegan los formularios`;
+  const a = await go('a', 'hola', '2', T(C, '30.111.222', 'Ana@Sur.example', '0351 555-1234'));
+  assert.deepEqual([a.customer.cuit, a.customer.dni, a.customer.email, a.customer.phone, a.customer.hits.length], [C, '30111222', 'ana@sur.example', '5493515551234', 0]);
+  assert.equal(a.ticket.subject, 'no llegan los formularios'); assert.deepEqual(av.map(x => x.slice(0, 2)).sort(), [['mail', 'ana@sur.example'], ['wa', '5493515551234']]);
+  assert.match(av[0][2], new RegExp(`caso es ${a.ticket.id}\\.`)); assert.doesNotMatch(av[0][2], /Ana|formularios/);
+  await go('a', 'gracias'); assert.equal(av.length, 2);
+  await go('b', 'hola', '1', T('', '30.222.333', 'ana@sur.example', '')); assert.equal(av.length, 2); // misma dirección, mismo día
+  // otra cuenta con el mismo CUIT no pisa el contacto de la ficha
+  const o = await go('z', 'hola', '2', T(C, '', 'otro@x.example', '')); assert.equal(o.customer.email, 'ana@sur.example'); assert.equal(core.rows()[0].email, 'otro@x.example');
+});
+test('si el aviso no puede salir, queda anotado y el caso se registra igual', async () => {
+  const { core, msg } = setup(); let r;
+  for (const b of ['hola', '1', 'dni 30111222, mail ana@sur.example, necesito una web']) { r = msg('instagram', 'a', b); await r.auto; }
+  const d = core.detail(r.ticketId); assert.ok(d.events.some(e => /No salió el aviso por mail/.test(e.text))); assert.match(d.ticket.consulta, /necesito una web/);
+});
+test('teléfonos', () => {
+  for (const [v, e] of [['0351 555-1234', '5493515551234'], ['+54 9 351 555 1234', '5493515551234'], ['3515551234', '5493515551234'], ['+1 202 555 0100', '12025550100'], ['555-1234', null], ['', null]]) assert.equal(normTel(v), e);
 });

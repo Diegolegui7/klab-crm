@@ -10,7 +10,7 @@ const ready = (async () => {
   await init(load, 'sql-wasm.wasm');
   db = openDb(':memory:');
   for (const [name, admin] of [['Diego', 1], ['Mateo', 0], ['Fede', 0]]) db.run('INSERT INTO users(name,email,pass,admin) VALUES(?,?,?,?)', name, `${name.toLowerCase()}@demo.example`, 'x', admin);
-  const fake = d => ({ state: { status: 'conectado', detail: d }, ready: () => true, send: async () => `out-${n++}` });
+  const fake = d => ({ state: { status: 'conectado', detail: d }, ready: () => true, notice: async () => {}, send: async () => `out-${n++}` });
   const connectors = { mail: fake('Simulado en la demo'), instagram: fake('Simulado en la demo'), whatsapp: fake('Simulado en la demo') };
   core = createCore(db, { connectors, notify: () => subs.forEach(f => f()), now: () => Date.now() - clock.off });
   core.channels = Object.fromEntries(Object.entries(connectors).map(([k, c]) => [k, c.state]));

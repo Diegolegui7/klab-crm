@@ -9,6 +9,7 @@ Bandeja única para los mensajes de mail, Instagram y WhatsApp. Cada conversaci�
 - Tickets con estado, prioridad, responsable, notas internas y registro de cada cambio.
 - Si alguien escribe su CUIT o su DNI, su ficha se vincula sola. Queda registrado y se puede deshacer. Si choca con otro documento ya cargado, o manda dos distintos, lo decide una persona. El CUIT se valida con su dígito verificador; el DNI no tiene, por eso solo se toma si lo nombran o si se lo pedimos.
 - Cada caso es Ventas, Soporte o Sin clasificar. En Instagram, una respuesta automática pregunta cuál es, pide nombre, empresa, CUIT o DNI y el motivo, y lo carga en el caso (se edita en "Respuesta automática"). Si también está activa la de Meta Business Suite, apagá una de las dos al conectar el CRM para no saludar dos veces.
+- Cuando la persona completa sus datos, sale un aviso de seguimiento a su mail y a su WhatsApp. El de WhatsApp necesita una plantilla aprobada por Meta (`WA_PLANTILLA_AVISO`). Si no puede salir, el motivo queda anotado en el caso.
 - Los casos se cierran y se reabren. Al eliminarlos van a Eliminados, de donde se restauran o se borran para siempre.
 - `data/real/Seguimiento de clientes.xlsx` se actualiza solo, con una fila por caso: datos del cliente, consulta, estado y última nota interna. Se regenera entero, así que lo que escribas a mano ahí se pierde: usá las notas internas. Con `EXCEL_RUTA` lo guardás en otro lugar.
 - Historial del cliente completo, con todos sus canales en un solo hilo.
