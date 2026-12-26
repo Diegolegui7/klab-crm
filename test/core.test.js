@@ -160,3 +160,29 @@ test('si el aviso no puede salir, queda anotado y el caso se registra igual', as
 test('teléfonos', () => {
   for (const [v, e] of [['0351 555-1234', '5493515551234'], ['+54 9 351 555 1234', '5493515551234'], ['3515551234', '5493515551234'], ['+1 202 555 0100', '12025550100'], ['555-1234', null], ['', null]]) assert.equal(normTel(v), e);
 });
+const F = o => ({ id: crypto.randomUUID(), area: 'soporte', nombre: 'Ana Paz', empresa: 'Sur', documento: C, mail: 'Ana@Sur.example', telefono: '11 2345-6789', consulta: 'La web no abre', de: 'instagram', ...o });
+test('formulario: crea el caso completo y no se duplica', async () => {
+  const { core } = setup(), p = F(), r = core.form(p), d = core.detail(r.caso); await r.aviso;
+  assert.equal(d.ticket.channel, 'web'); assert.equal(d.ticket.area, 'soporte'); assert.equal(d.customer.cuit, C); assert.equal(d.customer.company, 'Sur');
+  assert.equal(d.ticket.email, 'ana@sur.example'); assert.equal(d.ticket.phone, '5491123456789');
+  assert.equal(core.form(p).caso, r.caso); assert.equal(core.list({}).length, 1);
+  const x = core.rows()[0]; assert.equal(x.consulta, 'La web no abre'); assert.equal(x.name, 'Ana Paz');
+});
+test('formulario: valida y dice qué campo corregir', () => {
+  const { core } = setup();
+  for (const [o, campo] of [[{ area: 'x' }, 'area'], [{ nombre: '' }, 'nombre'], [{ documento: '123' }, 'documento'], [{ mail: '', telefono: '' }, 'mail'], [{ mail: 'ana@' }, 'mail'], [{ telefono: '123' }, 'telefono'], [{ consulta: '' }, 'consulta']])
+    assert.throws(() => core.form(F(o)), e => e.code === 400 && e.extra.campo === campo);
+  assert.equal(core.list({}).length, 0); assert.throws(() => core.form(null), e => e.code === 400);
+});
+test('formulario: con el CUIT de otro queda separado, y lo une el equipo', async () => {
+  const { core, msg, u } = setup(), a = core.detail(msg('mail', 'dueño', 'hola').ticketId).customer; core.setDoc(a.id, C, u);
+  const r = core.form(F()), c = core.detail(r.caso).customer; await r.aviso;
+  assert.notEqual(c.id, a.id); assert.equal(c.cuit, null); assert.equal(c.hits[0].other_id, a.id); assert.equal(core.customerDetail(a.id).email, null);
+});
+test('formulario: se responde por mail y la contestación vuelve al mismo caso', async () => {
+  const { core, msg, sent, u } = setup(), r = core.form(F()); await r.aviso;
+  await core.reply(r.caso, u, { body: 'Ya lo vemos' }); assert.equal(sent.at(-1).to, 'ana@sur.example');
+  const m = msg('mail', 'ana@sur.example', 'gracias', { refs: ['out' + sent.length] });
+  assert.equal(m.ticketId, r.caso); assert.equal(core.detail(r.caso).customer.identities.length, 2); assert.equal(core.customers('').length, 1);
+  const s = core.form(F({ mail: '', documento: '30111222' })); await s.aviso; assert.equal(core.detail(s.caso).ticket.connected, false);
+});

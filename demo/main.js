@@ -14,6 +14,7 @@ const ready = (async () => {
   const connectors = { mail: fake('Simulado en la demo'), instagram: fake('Simulado en la demo'), whatsapp: fake('Simulado en la demo') };
   core = createCore(db, { connectors, notify: () => subs.forEach(f => f()), now: () => Date.now() - clock.off });
   core.channels = Object.fromEntries(Object.entries(connectors).map(([k, c]) => [k, c.state]));
+  core.channels.web = { status: 'conectado', detail: 'Simulado en la demo' };
   const u = db.all('SELECT * FROM users'); me = u[0]; seed(core, u, clock);
 })();
 const R = [

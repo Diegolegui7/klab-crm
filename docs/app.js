@@ -4,12 +4,13 @@ const svg = (d, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" 
 const I = {
   mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 6 8-6"/>', instagram: '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/><path d="M16.6 7.4h.01"/>',
   whatsapp: '<path d="M4 20l1.2-4A8 8 0 1 1 8.300 19z"/><path d="M9 9c0 3 3 6 6 6l1-1.700-2-1-1 .8a5 5 0 0 1-2-2l.8-1-1-2z"/>',
+  web: '<rect x="5" y="3.500" width="14" height="17" rx="3"/><path d="M8.500 8.500h7M8.500 12h7M8.500 15.500h4"/>',
   inbox: '<path d="M4 13 6.500 5h11L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 13h4.500l1.500 2.500h4l1.500-2.500H20"/>', user: '<circle cx="12" cy="8" r="3.700"/><path d="M5 20c.6-4 3.500-6 7-6s6.400 2 7 6"/>', none: '<circle cx="12" cy="12" r="8" stroke-dasharray="3 3.300"/>',
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>', check: '<circle cx="12" cy="12" r="8"/><path d="m8.700 12.200 2.300 2.300 4.300-4.700"/>', bot: '<path d="M4 7h16M4 12h10M4 17h7"/>',
   people: '<circle cx="9" cy="8.500" r="3.200"/><path d="M3 19c.5-3.400 3-5 6-5s5.500 1.600 6 5M15.500 5.600a3.200 3.200 0 0 1 0 5.800M17.500 14.300c2 .7 3.200 2.300 3.500 4.700"/>', plug: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
   team: '<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="10" r="2.500"/><path d="M8 17c.5-2 2-3 4-3s3.500 1 4 3"/>', search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.500-4.500"/>', back: '<path d="m14 6-6 6 6 6"/>', out: '<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/>', cut: '<path d="M9 15 7 17a3.500 3.500 0 0 1-5-5l2.500-2.500M15 9l2-2a3.500 3.500 0 0 1 5 5l-2.500 2.500M8 4v2M4 8h2M16 20v-2M20 16h-2"/>', sale: '<path d="M4 12V5a1 1 0 0 1 1-1h7l8 8-8 8z"/><path d="M8.500 8.500h.01"/>', help: '<circle cx="12" cy="12" r="8"/><path d="M9.800 9.700a2.300 2.300 0 1 1 3.200 2.100c-.7.4-1 .8-1 1.500M12 16h.01"/>', trash: '<path d="M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7"/>', sheet: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M4 15h16M10 4v16"/>',
 };
-const ic = (k, s) => svg(I[k], s), CH = { mail: 'Mail', instagram: 'Instagram', whatsapp: 'WhatsApp' };
+const ic = (k, s) => svg(I[k], s), CH = { mail: 'Mail', instagram: 'Instagram', whatsapp: 'WhatsApp', web: 'Formulario' };
 const ST = { nuevo: 'Nuevo', abierto: 'Abierto', pendiente: 'Pendiente', resuelto: 'Resuelto', cerrado: 'Cerrado' }, PR = { baja: 'Baja', normal: 'Normal', alta: 'Alta', urgente: 'Urgente' };
 const AR = { sin: 'Sin clasificar', ventas: 'Ventas', soporte: 'Soporte' };
 const VIEWS = { activos: ['Bandeja', 'inbox'], ventas: ['Ventas', 'sale'], soporte: ['Soporte', 'help'], sinclas: ['Sin clasificar', 'none'], mios: ['Asignados a mí', 'user'], pendientes: ['En espera', 'clock'], cerrados: ['Cerrados', 'check'], auto: ['Boletines', 'bot'], papelera: ['Eliminados', 'trash'] };
@@ -115,13 +116,14 @@ function drawThread() {
   drawComp();
 }
 function drawComp() {
-  const t = S.open.ticket, comp = $('.comp'), why = t.deleted ? 'El caso está en Eliminados. Restauralo para seguir.' : t.status === 'cerrado' ? 'El ticket está cerrado. Reabrilo para volver a responder.' : !t.connected ? `${CH[t.channel]} todavía no está conectado. Podés dejar una nota interna.` : !t.can_reply ? `Pasaron más de 24 horas desde el último mensaje y ${CH[t.channel]} no permite responder. Escribile por otro canal.` : '';
+  const t = S.open.ticket, comp = $('.comp'), why = t.deleted ? 'El caso está en Eliminados. Restauralo para seguir.' : t.status === 'cerrado' ? 'El ticket está cerrado. Reabrilo para volver a responder.' : t.channel === 'web' && !t.connected ? (t.email ? 'El mail todavía no está conectado: respondé por fuera y dejá una nota interna con lo que hablaron.' : 'No dejó mail. Respondele por WhatsApp y dejá una nota interna con lo que hablaron.') : !t.connected ? `${CH[t.channel]} todavía no está conectado. Podés dejar una nota interna.` : !t.can_reply ? `Pasaron más de 24 horas desde el último mensaje y ${CH[t.channel]} no permite responder. Escribile por otro canal.` : '';
   comp.classList.toggle('note', S.note);
-  $('[data-a=reply]', comp).textContent = `Responder por ${CH[t.channel]}`; $('[data-a=reply]', comp).setAttribute('aria-pressed', !S.note); $('[data-a=note]', comp).setAttribute('aria-pressed', S.note);
+  $('[data-a=reply]', comp).textContent = `Responder por ${CH[t.channel === 'web' ? 'mail' : t.channel]}`; $('[data-a=reply]', comp).setAttribute('aria-pressed', !S.note); $('[data-a=note]', comp).setAttribute('aria-pressed', S.note);
   $('#body').placeholder = S.note ? 'Solo la ve el equipo' : `Escribile a ${S.open.customer.name}`;
   $('#next').hidden = S.note; if (!$('#next').options.length) $('#next').innerHTML = opts({ '': 'Mantener estado', pendiente: 'Dejar pendiente', resuelto: 'Marcar resuelto', cerrado: 'Cerrar caso' }, '');
   $('.btn.main', comp).textContent = S.note ? 'Guardar nota' : 'Enviar'; $('.btn.main', comp).disabled = !S.note && !!why;
   const w = $('.warn'); w.hidden = S.note || !why; w.textContent = why;
+  if (t.channel === 'web' && why && !t.deleted && t.status !== 'cerrado') w.insertAdjacentHTML('beforeend', `<span class="out">${t.phone ? `<a class="btn ghost small" target="_blank" rel="noreferrer" href="https://wa.me/${esc(t.phone)}">Abrir WhatsApp</a>` : ''}${t.email ? `<a class="btn ghost small" href="mailto:${esc(encodeURIComponent(t.email).replace('%40', '@'))}">Escribir mail</a>` : ''}</span>`);
 }
 
 // ---------- Ficha del cliente ----------
@@ -172,6 +174,7 @@ async function canalesPage() {
   const c = await api('GET', 'channels'), hook = k => `${c.url ?? 'https://tu-dominio'}/webhook/${k}`;
   const box = (k, text, steps) => { const s = c[k]; return `<section class="conn ${k}"><span class="ci">${ic(k, 21)}</span><div><h2>${CH[k]}</h2><p>${s.status === 'conectado' ? esc(s.detail) : s.status === 'error' ? `<span class="err">${esc(s.detail)}</span>` : text}</p>${s.status === 'conectado' ? '' : `<ol>${steps.map(x => `<li>${x}</li>`).join('')}</ol>`}</div><span class="st c-${s.status.split(' ')[0]}">${esc(s.status[0].toUpperCase() + s.status.slice(1))}</span></section>`; };
   shell('canales').innerHTML = `<div class="page"><h1>Canales</h1><p>De acá entran los mensajes. Las claves se guardan en el archivo <code>.env</code> del servidor, nunca en esta pantalla.</p>
+  <section class="conn web"><span class="ci">${ic('web', 21)}</span><div><h2>Formulario</h2><p>Quien lo completa queda como caso, con sus datos. Compartí este enlace:</p>${S.demo ? '<p class="quiet">No disponible en la demo.</p>' : `<p><a class="link" href="/consulta" target="_blank">${esc(c.web.detail)}</a></p><button class="btn ghost small" data-a="copyForm" data-u="${esc(c.web.detail)}">Copiar enlace</button>`}</div><span class="st c-conectado">Conectado</span></section>
   ${box('mail', 'Trae los mails de la casilla y responde desde la misma dirección.', ['Activá la verificación en dos pasos en la cuenta de Google.', 'Creá una contraseña de aplicación.', 'Completá <code>MAIL_USER</code> y <code>MAIL_PASS</code>, y reiniciá el CRM.'])}
   ${box('instagram', 'Recibe los mensajes directos y responde dentro de las 24 horas.', ['Pasá la cuenta a profesional y creá una app en Meta for Developers.', `Usá esta dirección de aviso: <code>${esc(hook('instagram'))}</code>`, 'Completá <code>IG_TOKEN</code>, <code>IG_APP_SECRET</code> y <code>META_VERIFY_TOKEN</code>, y reiniciá el CRM.'])}
   ${box('whatsapp', 'Usa la API oficial de WhatsApp Business. Necesita un número dedicado.', [`Usá esta dirección de aviso: <code>${esc(hook('whatsapp'))}</code>`, 'Completá <code>WA_TOKEN</code>, <code>WA_PHONE_ID</code>, <code>WA_APP_SECRET</code> y <code>META_VERIFY_TOKEN</code>, y reiniciá el CRM.'])}</div>`;
@@ -206,6 +209,7 @@ const A = {
   },
   reply() { S.note = false; drawComp(); $('#body').focus(); }, note() { S.note = true; drawComp(); $('#body').focus(); },
   async one() { S.all = false; drawThread(); }, async all() { S.all = true; await openTicket(S.open.ticket.id); },
+  async copyForm(b) { await navigator.clipboard.writeText(b.dataset.u); toast('Enlace copiado'); },
   info() { $('.desk')?.classList.toggle('info'); },
   accept: b => saveDoc(b.dataset.c, true), cancel() { $('.slot').innerHTML = ''; },
   async dismiss(b) { await api('POST', `identities/${b.dataset.id}/dismiss`, { cuit: b.dataset.c }); await route(); },

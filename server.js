@@ -82,6 +82,14 @@ async function newUser(b, admin) {
   const h = await hash(String(b.password));
   return db.get('SELECT * FROM users WHERE id=?', db.run('INSERT INTO users(name,email,pass,admin) VALUES(?,?,?,?)', name, email, h, admin ? 1 : 0).lastInsertRowid);
 }
+// Freno del formulario público: por conexión y en total.
+const envios = new Map(); let total = { n: 0, at: 0 };
+function frenar(req) {
+  const ip = (PUBLICA && String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim()) || req.socket.remoteAddress, now = Date.now();
+  if (now - total.at > 36e5) { total = { n: 0, at: now }; envios.clear(); }
+  const n = (envios.get(ip) ?? 0) + 1; envios.set(ip, n);
+  if (n > 20 || ++total.n > 400) throw new AppError('Recibimos muchos envíos seguidos. Probá de nuevo en un rato.', 429);
+}
 const tries = new Map();
 const dummy = await hash('x');
 
@@ -90,6 +98,11 @@ async function api(req, res, url) {
   if (m !== 'GET' && req.headers['x-klab'] !== '1') throw new AppError('Pedido inválido', 403);
   const body = async () => { try { return JSON.parse((await rawBody(req)).toString() || '{}') ?? {}; } catch (e) { throw e instanceof AppError ? e : new AppError('Datos inválidos'); } };
   const is = (...r) => r.length === p.length + 1 && r[0] === m && r.slice(1).every((x, i) => x === ':id' ? /^\d+$/.test(p[i]) : x === p[i]);
+  if (is('POST', 'consulta')) {
+    const b = await body(); frenar(req);
+    if (b.web) return send(res, 200, { caso: 0 }); // casilla oculta: solo la completan los robots
+    return send(res, 200, { caso: core.form(b).caso });
+  }
   const user = auth(req);
   if (is('GET', 'me')) return send(res, 200, { user: user ? { id: user.id, name: user.name, admin: !!user.admin } : null, setup: !db.get('SELECT 1 FROM users'), demo: DEMO });
   if (is('POST', 'setup')) {
@@ -127,7 +140,7 @@ async function api(req, res, url) {
   if (is('POST', 'identities', ':id', 'unlink')) return send(res, 200, core.unlink(id, user));
   if (is('POST', 'identities', ':id', 'dismiss')) { core.dismissHit(id, String((await body()).cuit)); return send(res, 200, { ok: true }); }
   if (is('GET', 'users')) return send(res, 200, db.all('SELECT id,name,email,admin,active FROM users ORDER BY name'));
-  if (is('GET', 'channels')) return send(res, 200, { ...Object.fromEntries(Object.entries(connectors).map(([k, c]) => [k, c.state])), url: PUBLICA || null });
+  if (is('GET', 'channels')) return send(res, 200, { ...Object.fromEntries(Object.entries(connectors).map(([k, c]) => [k, c.state])), web: { status: 'conectado', detail: `${PUBLICA || `http://localhost:${PORT}`}/consulta` }, url: PUBLICA || null });
   if (is('POST', 'users') || is('PATCH', 'users', ':id')) {
     if (!user.admin || DEMO) throw new AppError(DEMO ? 'En la demo no se crean usuarios' : 'Solo un administrador puede hacer eso', 403);
     const b = await body();
@@ -160,7 +173,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/salud') { db.get('SELECT 1'); return send(res, 200, { ok: true }); }
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
     if (req.method !== 'GET') throw new AppError('No existe', 404);
-    const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+    const name = url.pathname === '/' ? 'index.html' : url.pathname === '/consulta' ? 'consulta.html' : url.pathname.slice(1);
     const file = path.join(DIR, 'public', path.basename(name));
     if (name.includes('/') || !fs.existsSync(file) || !MIME[path.extname(file)]) throw new AppError('No existe', 404);
     res.writeHead(200, { 'Content-Type': MIME[path.extname(file)], 'Cache-Control': 'no-cache', ...SEC }); fs.createReadStream(file).pipe(res);

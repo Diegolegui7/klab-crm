@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05111a">
+<meta name="robots" content="noindex">
+<title>Escribinos | Klab Soft</title>
+<meta name="description" content="Contanos qué necesitás y alguien del equipo de Klab Soft te responde.">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="consulta.css">
+</head>
+<body>
+<main>
+<img src="logo-white.png" alt="Klab Soft" height="58">
+<form novalidate>
+  <h1>¿En qué te ayudamos?</h1>
+  <fieldset data-campo="area">
+    <legend class="sr">Tipo de consulta</legend>
+    <label class="op"><input type="radio" name="area" value="ventas"><span>Quiero conocer los servicios</span></label>
+    <label class="op"><input type="radio" name="area" value="soporte"><span>Ya soy cliente y tengo un problema</span></label>
+  </fieldset>
+  <div class="par">
+    <label data-campo="nombre">Nombre<input name="nombre" autocomplete="name" maxlength="80"></label>
+    <label data-campo="empresa">Empresa <i>opcional</i><input name="empresa" autocomplete="organization" maxlength="80"></label>
+  </div>
+  <label data-campo="documento">CUIT, CUIL o DNI<input name="documento" inputmode="numeric" autocomplete="off" maxlength="20"></label>
+  <div class="par">
+    <label data-campo="mail">Mail<input name="mail" type="email" autocomplete="email" maxlength="120"></label>
+    <label data-campo="telefono">Teléfono<input name="telefono" type="tel" autocomplete="tel" maxlength="30" placeholder="11 2345 6789"></label>
+  </div>
+  <p class="nota">Con el mail o el teléfono alcanza.</p>
+  <label data-campo="consulta"><span id="que">¿Qué necesitás?</span><textarea name="consulta" rows="5" maxlength="3000"></textarea></label>
+  <label class="miel" aria-hidden="true">No completar<input name="web" tabindex="-1" autocomplete="off"></label>
+  <p class="error" role="alert" hidden></p>
+  <button>Enviar consulta</button>
+  <p class="nota">Usamos estos datos solo para responderte.</p>
+</form>
+<section id="listo" tabindex="-1" hidden>
+  <h1>Recibimos tu consulta</h1>
+  <p>Tu número de caso es <strong id="caso"></strong>. Guardalo por si nos volvés a escribir.</p>
+  <p>Ya la estamos siguiendo. Alguien del equipo te va a responder por el mail o el teléfono que dejaste.</p>
+</section>
+</main>
+<script type="module" src="consulta.js"></script>
+</body>
+</html>
