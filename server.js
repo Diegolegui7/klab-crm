@@ -90,11 +90,17 @@ function frenar(req) {
   const n = (envios.get(ip) ?? 0) + 1; envios.set(ip, n);
   if (n > 20 || ++total.n > 400) throw new AppError('Recibimos muchos envíos seguidos. Probá de nuevo en un rato.', 429);
 }
+// El formulario de la web de Klab está en otro dominio: solo desde ahí se acepta, y solo para enviar consultas.
+const SITIOS = new Set(['https://klabsoftware.com.ar', 'https://www.klabsoftware.com.ar']);
 const tries = new Map();
 const dummy = await hash('x');
 
 async function api(req, res, url) {
   const p = url.pathname.slice(5).split('/'), m = req.method, q = url.searchParams, id = Number(p[1]);
+  if (p.length === 1 && p[0] === 'consulta' && SITIOS.has(req.headers.origin)) {
+    res.setHeader('Access-Control-Allow-Origin', req.headers.origin); res.setHeader('Vary', 'Origin');
+    if (m === 'OPTIONS') return send(res, 200, {}, { 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'content-type,x-klab', 'Access-Control-Max-Age': '86400' });
+  }
   if (m !== 'GET' && req.headers['x-klab'] !== '1') throw new AppError('Pedido inválido', 403);
   const body = async () => { try { return JSON.parse((await rawBody(req)).toString() || '{}') ?? {}; } catch (e) { throw e instanceof AppError ? e : new AppError('Datos inválidos'); } };
   const is = (...r) => r.length === p.length + 1 && r[0] === m && r.slice(1).every((x, i) => x === ':id' ? /^\d+$/.test(p[i]) : x === p[i]);

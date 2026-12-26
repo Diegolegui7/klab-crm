@@ -174,6 +174,13 @@ test('formulario: valida y dice qué campo corregir', () => {
     assert.throws(() => core.form(F(o)), e => e.code === 400 && e.extra.campo === campo);
   assert.equal(core.list({}).length, 0); assert.throws(() => core.form(null), e => e.code === 400);
 });
+test('formulario: desde la web el documento es opcional, pero si lo ponen tiene que estar bien', async () => {
+  const { core, sent } = setup(), r = core.form(F({ documento: '', area: 'ventas', de: 'web' })), d = core.detail(r.caso); await r.aviso;
+  assert.equal(d.customer.cuit, null); assert.equal(d.customer.dni, null); assert.equal(d.ticket.area, 'ventas'); assert.equal(d.ticket.email, 'ana@sur.example');
+  assert.ok(sent.length <= 1);
+  assert.throws(() => core.form(F({ documento: '123', de: 'web' })), e => e.extra.campo === 'documento');
+  assert.throws(() => core.form(F({ documento: '' })), e => e.extra.campo === 'documento');
+});
 test('formulario: con el CUIT de otro queda separado, y lo une el equipo', async () => {
   const { core, msg, u } = setup(), a = core.detail(msg('mail', 'dueño', 'hola').ticketId).customer; core.setDoc(a.id, C, u);
   const r = core.form(F()), c = core.detail(r.caso).customer; await r.aviso;
