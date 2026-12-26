@@ -3,7 +3,7 @@ import load from 'sql.js/dist/sql-wasm.js';
 import { init } from './sqlite.js';
 import { openDb } from '../lib/db.js';
 import { createCore } from '../lib/core.js';
-import { seed, simulate } from '../lib/seed.js';
+import { seed, simulate, mailsDemo } from '../lib/seed.js';
 import { toXlsx } from '../lib/excel.js';
 let core, me, db, n = 0; const subs = [], clock = { off: 0 };
 const ready = (async () => {
@@ -22,6 +22,7 @@ const R = [
   ['GET', 'tickets', (_, b, q) => ({ tickets: core.list({ view: q.get('view'), channel: q.get('channel'), q: q.get('q'), me: me.id }), counts: core.counts(me.id) })],
   ['GET', 'tickets/:', id => core.detail(id)], ['PATCH', 'tickets/:', (id, b) => core.update(id, me, b)], ['POST', 'tickets/:/reply', (id, b) => core.reply(id, me, b)],
   ['GET', 'customers', (_, b, q) => core.customers(q.get('q'))], ['GET', 'customers/:', id => core.customerDetail(id)], ['GET', 'customers/:/timeline', id => core.timeline(id)],
+  ['GET', 'customers/:/mails', async id => ({ direcciones: core.correos(id), mails: await mailsDemo.historial(core.correos(id)) })], ['GET', 'customers/:/mails/:', (id, b, q, n) => mailsDemo.leer(core.correos(id), n)],
   ['PATCH', 'customers/:', (id, b) => core.editCustomer(id, b)], ['POST', 'customers/:/doc', (id, b) => core.setDoc(id, b.doc, me, b.confirm === true)],
   ['DELETE', 'tickets/:', id => core.purge(id)], ['GET', 'auto', () => core.auto()], ['PATCH', 'auto', (_, b) => core.setAuto(b)], ['GET', 'excel', () => toXlsx(core.rows())],
   ['POST', 'identities/:/unlink', id => core.unlink(id, me)], ['POST', 'identities/:/dismiss', (id, b) => core.dismissHit(id, b.cuit)],
@@ -31,8 +32,8 @@ const R = [
 window.KLAB_DEMO = {
   listen: f => subs.push(f),
   async api(method, url, body) {
-    await ready; const [p, q] = url.split('?'), id = Number(/\/(\d+)/.exec(p)?.[1]), key = p.replace(/\/\d+/, '/:');
+    await ready; const [p, q] = url.split('?'), id = Number(/\/(\d+)/.exec(p)?.[1]), key = p.replace(/\/\d+/g, '/:'), n2 = Number(/\/\d+\/\w+\/(\d+)/.exec(p)?.[1]);
     const r = R.find(x => x[0] === method && x[1] === key); if (!r) throw new Error('No disponible en la demo');
-    try { return structuredClone(await r[2](id, body, new URLSearchParams(q)) ?? { ok: true }); } catch (e) { throw Object.assign(new Error(e.message), e.extra); }
+    try { return structuredClone(await r[2](id, body, new URLSearchParams(q), n2) ?? { ok: true }); } catch (e) { throw Object.assign(new Error(e.message), e.extra); }
   },
 };

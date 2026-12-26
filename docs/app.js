@@ -83,7 +83,7 @@ async function ticketsPage(id) {
 }
 async function openTicket(id) {
   S.open = await api('GET', `tickets/${id}`);
-  if (S.all) S.line = await api('GET', `customers/${S.open.customer.id}/timeline`);
+  if (S.all === true) S.line = await api('GET', `customers/${S.open.customer.id}/timeline`);
   if (S.open.ticket.unread) { api('PATCH', `tickets/${id}`, { read: true }).catch(() => {}); const r = S.tickets.find(t => t.id === id); if (r) r.unread = 0; }
   drawList(); drawThread(); drawPanel($('.panel'), S.open.customer);
 }
@@ -109,12 +109,29 @@ function drawThread() {
   }
   $('header', el).innerHTML = `<div class="top"><a class="back" href="#/v/${S.view}" aria-label="Volver a la lista">${ic('back', 22)}</a><h2><span class="num">#${t.id}</span>${esc(t.subject)}</h2><div class="acts">${t.deleted ? `<button class="btn ghost small" data-a="restore">Restaurar</button>${S.me.admin ? '<button class="btn ghost small" data-a="purge">Borrar para siempre</button>' : ''}` : `<button class="btn ghost small" data-a="${/resuelto|cerrado/.test(t.status) ? 'reopen' : 'shut'}">${/resuelto|cerrado/.test(t.status) ? 'Reabrir' : 'Cerrar caso'}</button><button class="ib" data-a="del" aria-label="Eliminar caso" title="Eliminar caso">${ic('trash')}</button>`}</div></div><div class="sure"></div>
     <div class="ctl"><select data-p="area" aria-label="Tipo de consulta">${opts(AR, t.area)}</select><select data-p="status" aria-label="Estado">${opts(ST, t.status)}</select><select data-p="priority" aria-label="Prioridad">${opts(Object.fromEntries(Object.entries(PR).map(([k, v]) => [k, 'Prioridad ' + v.toLowerCase()])), t.priority)}</select><select data-p="assignee_id" aria-label="Responsable"><option value="">Sin asignar</option>${opts(Object.fromEntries(S.users.filter(u => u.active || u.id === t.assignee_id).map(u => [u.id, u.name])), t.assignee_id)}</select>
-    <button class="btn ghost small pan" data-a="info">Cliente</button><div class="seg" role="group" aria-label="Historial"><button data-a="one" aria-pressed="${!S.all}">Este ticket</button><button data-a="all" aria-pressed="${S.all}">Todo el cliente</button></div></div>`;
+    <button class="btn ghost small pan" data-a="info">Cliente</button><div class="seg" role="group" aria-label="Historial"><button data-a="one" aria-pressed="${!S.all}">Este ticket</button><button data-a="all" aria-pressed="${S.all === true}">Todo el cliente</button><button data-a="mails" aria-pressed="${S.all === 'mails'}">Mails</button></div></div>`;
   const f = $('.flow', el), stick = f.scrollHeight - f.scrollTop - f.clientHeight < 80 || f.dataset.k !== `${t.id}${S.all}`;
+  if (S.all === 'mails') { if (f.dataset.k !== `${t.id}mails`) { f.dataset.k = `${t.id}mails`; loadMails(f, c); } return drawComp(); }
   f.innerHTML = flow(S.all ? S.line : { messages, events }, { name: c.name, channel: t.channel }, S.all); f.dataset.k = `${t.id}${S.all}`;
   if (stick) f.scrollTop = f.scrollHeight;
   drawComp();
 }
+// Mails con este cliente, traídos de Gmail en el momento. El texto se baja al abrir cada uno.
+async function loadMails(f, c) {
+  const k = f.dataset.k, sigue = () => f.isConnected && f.dataset.k === k;
+  f.innerHTML = '<div class="empty"><p>Buscando mails en comercial@…</p></div>'; f.scrollTop = 0;
+  try {
+    const r = await api('GET', `customers/${c.id}/mails`); if (!sigue()) return;
+    f.innerHTML = r.mails.length ? `<p class="quiet">Los últimos mails con ${esc(r.direcciones.join(' y '))}. Tocá uno para leerlo.</p>${r.mails.map(m => `<details class="ml" data-c="${c.id}" data-uid="${m.uid}"><summary><b>${esc(m.subject)}</b><span>${m.nuestro ? 'Enviado por Klab' : `De ${esc(m.de)}`}</span><time>${new Date(m.at).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' })}, ${hm(m.at)}</time></summary><div class="bub">Abriendo…</div></details>`).join('')}`
+      : `<div class="empty"><h3>No hay mails con este cliente</h3><p>${r.direcciones.length ? `No encontramos mails con ${esc(r.direcciones.join(' ni '))}.` : 'No dejó un mail en sus casos.'}</p></div>`;
+  } catch (e) { if (sigue()) f.innerHTML = `<div class="empty"><h3>No se pudieron traer los mails</h3><p>${esc(e.message)}</p><button class="btn ghost small" data-a="mails">Probar de nuevo</button></div>`; }
+}
+document.addEventListener('toggle', async e => {
+  const d = e.target; if (!d.matches?.('.ml') || !d.open || d.dataset.ok) return;
+  d.dataset.ok = 1;
+  try { const m = await api('GET', `customers/${d.dataset.c}/mails/${d.dataset.uid}`); $('.bub', d).innerHTML = cuits(m.body); if (m.files.length) d.insertAdjacentHTML('beforeend', `<p class="quiet">Adjuntos, para abrir desde Gmail: ${esc(m.files.join(', '))}</p>`); }
+  catch (x) { delete d.dataset.ok; $('.bub', d).textContent = x.message; }
+}, true);
 function drawComp() {
   const t = S.open.ticket, comp = $('.comp'), why = t.deleted ? 'El caso está en Eliminados. Restauralo para seguir.' : t.status === 'cerrado' ? 'El ticket está cerrado. Reabrilo para volver a responder.' : t.channel === 'web' && !t.connected ? (t.email ? 'El CRM todavía no puede enviar solo. Escribí tu respuesta y elegí por dónde mandarla: se abre con el texto listo.' : 'No dejó mail. Escribí tu respuesta y mandala por WhatsApp: se abre con el texto listo.') : !t.connected ? `${CH[t.channel]} todavía no está conectado. Podés dejar una nota interna.` : !t.can_reply ? `Pasaron más de 24 horas desde el último mensaje y ${CH[t.channel]} no permite responder. Escribile por otro canal.` : '';
   comp.classList.toggle('note', S.note);
@@ -217,6 +234,7 @@ const A = {
   porMail() { const t = S.open.ticket; afuera('Gmail', x => `https://mail.google.com/mail/?${new URLSearchParams({ ...(S.casilla && { authuser: S.casilla }), view: 'cm', fs: 1, to: t.email, su: `Tu consulta en Klab Soft [#${t.id}]`, body: x })}`); },
   reply() { S.note = false; drawComp(); $('#body').focus(); }, note() { S.note = true; drawComp(); $('#body').focus(); },
   async one() { S.all = false; drawThread(); }, async all() { S.all = true; await openTicket(S.open.ticket.id); },
+  mails() { S.all = 'mails'; const f = $('.thread .flow'); if (f) f.dataset.k = ''; drawThread(); },
   async copyForm(b) { await navigator.clipboard.writeText(b.dataset.u); toast('Enlace copiado'); },
   info() { $('.desk')?.classList.toggle('info'); },
   accept: b => saveDoc(b.dataset.c, true), cancel() { $('.slot').innerHTML = ''; },

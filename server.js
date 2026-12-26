@@ -8,7 +8,7 @@ import { openDb } from './lib/db.js';
 import { createCore, AppError } from './lib/core.js';
 import { createMail } from './lib/mail.js';
 import { createMeta } from './lib/meta.js';
-import { seed, simulate } from './lib/seed.js';
+import { seed, simulate, mailsDemo } from './lib/seed.js';
 import { toXlsx } from './lib/excel.js';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url)), DEMO = process.argv.includes('--demo');
@@ -44,7 +44,7 @@ function backup() {
 const mail = createMail(env, kv, log), meta = createMeta(env, kv, log);
 let n = 0;
 const fake = d => ({ state: { status: 'conectado', detail: d + ' (simulado)', last: Date.now() }, ready: () => true, notice: async () => {}, send: async () => `demo-out-${Date.now()}-${n++}` });
-const connectors = DEMO ? { mail: fake('comercial@klabsoftware.com'), instagram: fake('@klab.soft'), whatsapp: fake('WhatsApp') } : { mail, instagram: meta.ig, whatsapp: meta.wa };
+const connectors = DEMO ? { mail: { ...fake('comercial@klabsoftware.com'), ...mailsDemo }, instagram: fake('@klab.soft'), whatsapp: fake('WhatsApp') } : { mail, instagram: meta.ig, whatsapp: meta.wa };
 const clock = { off: 0 };
 const core = createCore(db, { filesDir, ownCuit: env.CUIT_PROPIO, connectors, notify, now: () => Date.now() - clock.off, azar: DEMO ? null : () => crypto.randomInt(20000, 100000) });
 let demoUser;
@@ -164,6 +164,13 @@ async function api(req, res, url) {
   if (is('GET', 'customers')) return send(res, 200, core.customers(q.get('q')));
   if (is('GET', 'customers', ':id')) return send(res, 200, core.customerDetail(id));
   if (is('GET', 'customers', ':id', 'timeline')) return send(res, 200, core.timeline(id));
+  if (is('GET', 'customers', ':id', 'mails') || is('GET', 'customers', ':id', 'mails', ':id')) {
+    const lista = core.correos(id); let r;
+    try { r = p[3] ? await connectors.mail.leer(lista, Number(p[3])) : { direcciones: lista, mails: await connectors.mail.historial(lista) }; }
+    catch (e) { log('historial: ' + e.message); throw new AppError(/no está conectado/.test(e.message) ? e.message : 'No se pudo consultar Gmail. Probá de nuevo en un minuto.', 503); }
+    if (!r) throw new AppError('No existe ese mail', 404);
+    return send(res, 200, r);
+  }
   if (is('PATCH', 'customers', ':id')) { core.editCustomer(id, await body()); return send(res, 200, { ok: true }); }
   if (is('POST', 'customers', ':id', 'doc')) { const b = await body(); return send(res, 200, core.setDoc(id, b.doc, user, b.confirm === true)); }
   if (is('GET', 'auto')) return send(res, 200, core.auto());

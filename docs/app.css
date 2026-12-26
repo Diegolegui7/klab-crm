@@ -93,6 +93,7 @@ label{display:block;font-weight:500;color:var(--soft);font-size:13px}label>input
 .meta a{color:var(--teal2)}
 .bub{display:inline-block;max-width:min(100%,68ch);padding:.7rem .95rem;border-radius:4px 14px 14px 14px;background:var(--raise);white-space:pre-wrap;overflow-wrap:anywhere}
 .item.out .bub{background:rgba(31,163,154,.24)}
+.ml{border:1px solid var(--line);border-radius:12px;margin:.6rem 0;padding:.1rem .9rem}.ml summary{cursor:pointer;padding:.65rem 0;display:grid;grid-template-columns:1fr auto;gap:.15rem 1rem}.ml summary b{grid-column:1/-1;overflow-wrap:anywhere}.ml summary span,.ml summary time{color:var(--muted);font-size:12.5px}.ml .bub{margin:0 0 .9rem;max-width:none}.ml>.quiet{margin:0 0 .9rem;font-size:13px}
 .item.nota .bub{background:rgba(242,191,98,.11);box-shadow:inset 0 0 0 1px rgba(242,191,98,.28)}
 .item.error .bub{box-shadow:inset 0 0 0 1px var(--coral)}.err{color:var(--coral2)}
 mark{background:rgba(63,224,208,.18);color:var(--teal2);border-radius:4px;padding:0 .2em;font-variant-numeric:tabular-nums}
