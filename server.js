@@ -1,0 +1,161 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
+import { openDb } from './lib/db.js';
+import { createCore, AppError } from './lib/core.js';
+import { createMail } from './lib/mail.js';
+import { createMeta } from './lib/meta.js';
+import { seed } from './lib/seed.js';
+
+const DIR = path.dirname(fileURLToPath(import.meta.url)), DEMO = process.argv.includes('--demo');
+const envFile = path.join(DIR, '.env');
+if (!DEMO && fs.existsSync(envFile)) process.loadEnvFile(envFile);
+const env = DEMO ? { PORT: process.env.PORT } : process.env;
+const PORT = Number(env.PORT || (DEMO ? 4181 : 4180)), DATA = env.DATA_DIR || path.join(DIR, 'data', DEMO ? 'demo' : 'real');
+const HTTPS = /^https:/.test(env.URL_PUBLICA ?? '');
+if (DEMO) fs.rmSync(DATA, { recursive: true, force: true });
+const db = openDb(path.join(DATA, 'crm.db')), filesDir = path.join(DATA, 'adjuntos');
+const log = m => console.log(new Date().toLocaleTimeString('es-AR'), m);
+const kv = { get: k => db.get('SELECT v FROM kv WHERE k=?', k)?.v, set: (k, v) => db.run('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, v) };
+const scrypt = promisify(crypto.scrypt);
+const hash = async p => { const s = crypto.randomBytes(16); return `${s.toString('hex')}:${(await scrypt(p, s, 64)).toString('hex')}`; };
+const verify = async (p, h) => { const [s, k] = h.split(':'); return crypto.timingSafeEqual(await scrypt(p, Buffer.from(s, 'hex'), 64), Buffer.from(k, 'hex')); };
+const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+
+const clients = new Set();
+const notify = e => { for (const r of clients) r.write(`data: ${JSON.stringify(e)}\n\n`); };
+const mail = createMail(env, kv, log), meta = createMeta(env, kv, log);
+let n = 0;
+const fake = d => ({ state: { status: 'conectado', detail: d + ' (simulado)', last: Date.now() }, ready: () => true, send: async () => `demo-out-${Date.now()}-${n++}` });
+const connectors = DEMO ? { mail: fake('comercial@klabsoftware.com'), instagram: fake('@klabsoftware'), whatsapp: fake('WhatsApp') } : { mail, instagram: meta.ig, whatsapp: meta.wa };
+const clock = { off: 0 };
+const core = createCore(db, { filesDir, ownCuit: env.CUIT_PROPIO, connectors, notify, now: () => Date.now() - clock.off });
+let demoUser;
+if (DEMO) {
+  for (const [name, admin] of [['Diego', 1], ['Mateo', 0], ['Fede', 0]]) db.run('INSERT INTO users(name,email,pass,admin) VALUES(?,?,?,?)', name, `${name.toLowerCase()}@demo.example`, 'x', admin);
+  const u = db.all('SELECT * FROM users'); demoUser = u[0]; seed(core, u, clock);
+} else { mail.start(core); meta.start(core); }
+const setupCode = !DEMO && !db.get('SELECT 1 FROM users') ? crypto.randomBytes(12).toString('hex') : null;
+
+const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp' };
+const SEC = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" };
+const send = (res, code, data, h = {}) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SEC, ...h }); res.end(JSON.stringify(data)); };
+async function rawBody(req, max = 1e6) {
+  const parts = []; let size = 0;
+  for await (const c of req) { if ((size += c.length) > max) throw new AppError('Demasiado grande', 413); parts.push(c); }
+  return Buffer.concat(parts);
+}
+const cookie = req => /(?:^|;\s*)klab=([a-f0-9]{64})/.exec(req.headers.cookie ?? '')?.[1];
+function auth(req) {
+  if (DEMO) return demoUser;
+  const t = cookie(req);
+  return t && db.get('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>? AND u.active=1', sha(t), Date.now());
+}
+function login(res, user) {
+  const t = crypto.randomBytes(32).toString('hex');
+  db.run('DELETE FROM sessions WHERE expires<?', Date.now());
+  db.run('INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)', sha(t), user.id, Date.now() + 14 * 864e5);
+  send(res, 200, { ok: true }, { 'Set-Cookie': `klab=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=1209600${HTTPS ? '; Secure' : ''}` });
+}
+async function newUser(b, admin) {
+  const name = String(b.name ?? '').trim().slice(0, 60), email = String(b.email ?? '').trim().toLowerCase();
+  if (!name || !/^\S+@\S+\.\S+$/.test(email)) throw new AppError('Completá nombre y mail');
+  if (String(b.password ?? '').length < 10) throw new AppError('La contraseña necesita al menos 10 caracteres');
+  if (db.get('SELECT 1 FROM users WHERE email=?', email)) throw new AppError('Ya existe alguien con ese mail', 409);
+  const h = await hash(String(b.password));
+  return db.get('SELECT * FROM users WHERE id=?', db.run('INSERT INTO users(name,email,pass,admin) VALUES(?,?,?,?)', name, email, h, admin ? 1 : 0).lastInsertRowid);
+}
+const tries = new Map();
+const dummy = await hash('x');
+
+async function api(req, res, url) {
+  const p = url.pathname.slice(5).split('/'), m = req.method, q = url.searchParams, id = Number(p[1]);
+  if (m !== 'GET' && req.headers['x-klab'] !== '1') throw new AppError('Pedido inválido', 403);
+  const body = async () => { try { return JSON.parse((await rawBody(req)).toString() || '{}') ?? {}; } catch (e) { throw e instanceof AppError ? e : new AppError('Datos inválidos'); } };
+  const is = (...r) => r.length === p.length + 1 && r[0] === m && r.slice(1).every((x, i) => x === ':id' ? /^\d+$/.test(p[i]) : x === p[i]);
+  const user = auth(req);
+  if (is('GET', 'me')) return send(res, 200, { user: user ? { id: user.id, name: user.name, admin: !!user.admin } : null, setup: !db.get('SELECT 1 FROM users'), demo: DEMO });
+  if (is('POST', 'setup')) {
+    const b = await body();
+    if (!setupCode || db.get('SELECT 1 FROM users') || b.code !== setupCode) throw new AppError('Abrí el enlace que aparece en la ventana del CRM', 403);
+    return login(res, await newUser(b, true));
+  }
+  if (is('POST', 'login')) {
+    const b = await body(), email = String(b.email ?? '').trim().toLowerCase(), t = tries.get(email);
+    if (tries.size > 5000) tries.clear();
+    if (t && t.n >= 8 && Date.now() - t.at < 15 * 6e4) throw new AppError('Demasiados intentos. Probá en 15 minutos.', 429);
+    const u = db.get('SELECT * FROM users WHERE email=? AND active=1', email);
+    if (!await verify(String(b.password ?? ''), u?.pass ?? dummy) || !u) { tries.set(email, { n: (t && Date.now() - t.at < 15 * 6e4 ? t.n : 0) + 1, at: Date.now() }); throw new AppError('Mail o contraseña incorrectos', 401); }
+    tries.delete(email); return login(res, u);
+  }
+  if (!user) throw new AppError('Iniciá sesión', 401);
+  if (is('POST', 'logout')) { db.run('DELETE FROM sessions WHERE token=?', sha(cookie(req) ?? '')); return send(res, 200, { ok: true }, { 'Set-Cookie': 'klab=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' }); }
+  if (is('GET', 'stream')) {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', ...SEC }); res.write(': ok\n\n'); clients.add(res);
+    const i = setInterval(() => res.write(': \n\n'), 25000); req.on('close', () => { clearInterval(i); clients.delete(res); }); return;
+  }
+  if (is('GET', 'tickets')) return send(res, 200, { tickets: core.list({ view: q.get('view') ?? undefined, channel: q.get('channel'), q: q.get('q'), me: user.id }), counts: core.counts(user.id) });
+  if (is('GET', 'tickets', ':id')) return send(res, 200, core.detail(id));
+  if (is('PATCH', 'tickets', ':id')) { core.update(id, user, await body()); return send(res, 200, { ok: true }); }
+  if (is('POST', 'tickets', ':id', 'reply')) return send(res, 200, await core.reply(id, user, await body()));
+  if (is('GET', 'customers')) return send(res, 200, core.customers(q.get('q')));
+  if (is('GET', 'customers', ':id')) return send(res, 200, core.customerDetail(id));
+  if (is('GET', 'customers', ':id', 'timeline')) return send(res, 200, core.timeline(id));
+  if (is('PATCH', 'customers', ':id')) { core.editCustomer(id, await body()); return send(res, 200, { ok: true }); }
+  if (is('POST', 'customers', ':id', 'cuit')) { const b = await body(); return send(res, 200, core.setCuit(id, b.cuit, user, b.confirm === true)); }
+  if (is('POST', 'identities', ':id', 'unlink')) return send(res, 200, core.unlink(id, user));
+  if (is('POST', 'identities', ':id', 'dismiss')) { core.dismissHit(id, String((await body()).cuit)); return send(res, 200, { ok: true }); }
+  if (is('GET', 'users')) return send(res, 200, db.all('SELECT id,name,email,admin,active FROM users ORDER BY name'));
+  if (is('GET', 'channels')) return send(res, 200, { ...Object.fromEntries(Object.entries(connectors).map(([k, c]) => [k, c.state])), url: env.URL_PUBLICA ?? null });
+  if (is('POST', 'users') || is('PATCH', 'users', ':id')) {
+    if (!user.admin || DEMO) throw new AppError(DEMO ? 'En la demo no se crean usuarios' : 'Solo un administrador puede hacer eso', 403);
+    const b = await body();
+    if (m === 'POST') { await newUser(b, false); return send(res, 200, { ok: true }); }
+    if (id === user.id) throw new AppError('No podés desactivarte a vos mismo');
+    db.run('UPDATE users SET active=? WHERE id=?', b.active ? 1 : 0, id); if (!b.active) db.run('DELETE FROM sessions WHERE user_id=?', id);
+    return send(res, 200, { ok: true });
+  }
+  if (is('GET', 'files', ':id')) {
+    const f = db.get('SELECT * FROM attachments WHERE id=?', id), file = f && path.join(filesDir, f.file);
+    if (!f || !fs.existsSync(file)) throw new AppError('No existe ese archivo', 404);
+    const img = /^image\/(png|jpeg|webp|gif)$/.test(f.mime);
+    res.writeHead(200, { ...SEC, 'Content-Type': img ? f.mime : 'application/octet-stream', 'Content-Length': f.size, 'Cache-Control': 'private, max-age=3600', 'Content-Disposition': `${img ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(f.name).replace(/['()*]/g, c => '%' + c.charCodeAt(0).toString(16))}` });
+    return fs.createReadStream(file).pipe(res);
+  }
+  if (DEMO && is('POST', 'demo')) {
+    core.inbound({ channel: 'instagram', externalId: 'demo-ig-2', handle: '@pastas.nonna.demo', display: 'Pastas de la Nonna', body: 'Ah, y otra cosa: ¿pueden venir un sábado a filmar?', extId: `demo-live-${n++}` });
+    return send(res, 200, { ok: true });
+  }
+  throw new AppError('No existe', 404);
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://x');
+    const hook = /^\/webhook\/(instagram|whatsapp)$/.exec(url.pathname)?.[1];
+    if (hook) {
+      if (req.method === 'GET') { const c = meta.verify(url.searchParams); res.writeHead(c ? 200 : 403, { 'Content-Type': 'text/plain', ...SEC }); return res.end(c ?? ''); }
+      if (req.method !== 'POST') throw new AppError('No existe', 404);
+      const ok = meta.accept(hook, await rawBody(req, 3e6), req.headers['x-hub-signature-256']);
+      res.writeHead(ok ? 200 : 403, SEC); return res.end();
+    }
+    if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+    if (req.method !== 'GET') throw new AppError('No existe', 404);
+    const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+    const file = path.join(DIR, 'public', path.basename(name));
+    if (name.includes('/') || !fs.existsSync(file) || !MIME[path.extname(file)]) throw new AppError('No existe', 404);
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)], 'Cache-Control': 'no-cache', ...SEC }); fs.createReadStream(file).pipe(res);
+  } catch (e) {
+    if (!(e instanceof AppError)) console.error(e);
+    if (!res.headersSent) send(res, e instanceof AppError ? e.code : 500, { error: e instanceof AppError ? e.message : 'Algo falló en el servidor', ...(e.extra ?? {}) }); else res.end();
+  }
+});
+server.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `El CRM ya está abierto en http://localhost:${PORT}` : e); process.exit(1); });
+server.listen(PORT, env.HOST || '127.0.0.1', () => {
+  const u = `http://localhost:${PORT}/`;
+  console.log(`\nKlab CRM${DEMO ? ' (DEMO con datos inventados)' : ''}: ${u}`);
+  if (setupCode) console.log(`\nPrimera vez: creá tu usuario entrando a\n${u}#alta=${setupCode}\n`);
+});
