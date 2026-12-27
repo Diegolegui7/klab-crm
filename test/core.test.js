@@ -237,6 +237,15 @@ test('etiquetas y tablero por estado', async () => {
   clock.t += 31 * 864e5; assert.deepEqual(ver(), [r.caso]);
   assert.equal(core.rows().find(x => x.id === r.caso).tags, 'Sitio web, Urgente ya');
 });
+test('aviso: si falló no cuenta como enviado; si salió, no se repite en el día', async () => {
+  let falla = true; const avisos = [], mail = { ready: () => true, send: async () => 'x', notice: async m => { await new Promise(r => setTimeout(r, 5)); if (falla) throw new Error('sin conexión'); avisos.push(m.to); } };
+  const { core } = setup({ mail }), evs = r => core.detail(r.caso).events.map(e => e.text).filter(x => /mail/.test(x)).join('|'), manda = async () => { const r = core.form(F({ telefono: '' })); await r.aviso; return r; };
+  assert.match(evs(await manda()), /No salió el aviso por mail: sin conexión/); assert.equal(avisos.length, 0);
+  falla = false;
+  const [a, b] = await Promise.all([manda(), manda()]);
+  assert.deepEqual(avisos, ['ana@sur.example']); assert.match(evs(a), /enviado por mail/); assert.match(evs(b), /ya se mandó uno hoy/);
+  assert.match(evs(await manda()), /ya se mandó uno hoy/); assert.equal(avisos.length, 1);
+});
 test('número de caso al azar: no se repite y el hilo sigue en el caso más nuevo', () => {
   const db = openDb(':memory:'), c = { t: 1e12 }, ns = [90000, 90000, 30000, 30000, 50000], core = createCore(db, { now: () => c.t, azar: () => ns.shift() });
   const m = (body, extId) => { c.t += 1000; return core.inbound({ channel: 'instagram', externalId: 'x', body, extId }).ticketId; };
